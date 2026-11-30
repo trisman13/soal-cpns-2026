@@ -1,2 +1,2 @@
-# ibmcapstoneproject
-project latihan ibm
+# SOAL SKD CPNS 2026
+CPNS 2026
