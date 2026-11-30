@@ -1,0 +1,14 @@
+{
+  "users": [
+    {
+      "id": 1,
+      "name": "Admin CPNS",
+      "email": "admin@cpns.id",
+      "phone": "08123456789",
+      "provinsi": "DKI Jakarta",
+      "instansi": "BKN",
+      "password": "admin123",
+      "joinDate": "2026-01-01T00:00:00.000Z"
+    }
+  ]
+}

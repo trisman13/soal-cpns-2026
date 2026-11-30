@@ -1,0 +1,706 @@
+<!DOCTYPE html>
+<html lang="id" data-theme="light">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Profil Saya – CPNS Master 2026</title>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="supabase-client.js"></script>
+  <script src="auth.js"></script>
+  <style>
+    :root {
+      --navy:#0a1628; --navy2:#112240; --navy3:#1a3a5c;
+      --gold:#f0b429; --white:#ffffff;
+      --bg:#f7f8fa; --card:#ffffff; --border:#e5e7eb;
+      --text:#1f2328; --muted:#57606a;
+      --green:#059669; --red:#ef4444; --yellow:#d97706;
+      --radius:14px;
+      --shadow:0 2px 12px rgba(0,0,0,.07);
+      --shadow-lg:0 8px 32px rgba(0,0,0,.12);
+    }
+    [data-theme="dark"] {
+      --bg:#0d1117; --card:#161b22; --border:#30363d;
+      --text:#e6edf3; --muted:#8b949e;
+    }
+    *{margin:0;padding:0;box-sizing:border-box;}
+    body{font-family:'Segoe UI',system-ui,sans-serif;background:var(--bg);color:var(--text);min-height:100vh;}
+
+    /* ── NAV ── */
+    nav{background:var(--navy);position:sticky;top:0;z-index:100;box-shadow:0 2px 20px rgba(0,0,0,.3);}
+    .nav-inner{max-width:1600px;margin:auto;padding:0 24px;display:flex;align-items:center;justify-content:space-between;height:62px;}
+    .nav-logo{font-size:1.1rem;font-weight:800;color:var(--white);text-decoration:none;display:flex;align-items:center;gap:9px;}
+    .nav-logo .logo-icon{width:32px;height:32px;background:linear-gradient(135deg,var(--gold),#ffe07a);border-radius:7px;display:flex;align-items:center;justify-content:center;font-weight:900;font-size:.95rem;color:var(--navy);}
+    .nav-logo em{color:var(--gold);font-style:normal;}
+    .nav-links{display:flex;gap:4px;list-style:none;}
+    .nav-links a{color:rgba(255,255,255,.75);text-decoration:none;padding:8px 14px;border-radius:8px;font-size:.88rem;font-weight:500;transition:.2s;}
+    .nav-links a:hover,.nav-links a.active{color:var(--gold);background:rgba(255,255,255,.08);}
+    .nav-actions{display:flex;gap:10px;align-items:center;}
+    .btn-dark{background:rgba(255,255,255,.08);border:none;color:var(--white);width:34px;height:34px;border-radius:8px;cursor:pointer;font-size:1rem;}
+    @media(max-width:768px){.nav-links{display:none;}}
+
+    /* ── HERO ── */
+    .profile-hero{background:linear-gradient(135deg,var(--navy) 0%,var(--navy2) 60%,var(--navy3) 100%);padding:48px 24px 0;position:relative;overflow:hidden;}
+    .profile-hero::before{content:'';position:absolute;top:-100px;right:-100px;width:400px;height:400px;border-radius:50%;background:radial-gradient(circle,rgba(240,180,41,.13) 0%,transparent 70%);}
+    .ph-inner{max-width:1600px;margin:auto;position:relative;z-index:1;}
+
+    /* ── AVATAR CARD ── */
+    .avatar-band{display:flex;align-items:flex-end;gap:24px;padding-bottom:0;flex-wrap:wrap;}
+    .avatar-circle{width:96px;height:96px;border-radius:22px;background:linear-gradient(135deg,var(--gold),#ffe07a);display:flex;align-items:center;justify-content:center;font-size:2.4rem;font-weight:900;color:var(--navy);border:4px solid rgba(255,255,255,.25);flex-shrink:0;cursor:pointer;transition:.2s;}
+    .avatar-circle:hover{transform:scale(1.05);}
+    .avatar-info{flex:1;min-width:0;padding-bottom:28px;}
+    .avatar-info h1{font-size:1.6rem;font-weight:900;color:var(--white);margin-bottom:4px;}
+    .avatar-info p{color:rgba(255,255,255,.65);font-size:.9rem;margin-bottom:12px;}
+    .avatar-chips{display:flex;gap:8px;flex-wrap:wrap;}
+    .chip{background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.18);color:rgba(255,255,255,.85);padding:4px 12px;border-radius:50px;font-size:.78rem;font-weight:600;}
+    .chip.gold{background:rgba(240,180,41,.2);border-color:rgba(240,180,41,.4);color:var(--gold);}
+
+    /* ── STAT STRIP ── */
+    .stat-strip{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-top:24px;padding-bottom:0;}
+    @media(max-width:640px){.stat-strip{grid-template-columns:repeat(2,1fr);}}
+    .stat-box{background:rgba(255,255,255,.07);backdrop-filter:blur(10px);border:1px solid rgba(255,255,255,.1);border-radius:12px;padding:16px;text-align:center;}
+    .stat-box .sb-num{font-size:1.8rem;font-weight:900;color:var(--white);line-height:1;}
+    .stat-box .sb-num.gold{color:var(--gold);}
+    .stat-box .sb-num.green{color:#34d399;}
+    .stat-box .sb-label{font-size:.72rem;text-transform:uppercase;letter-spacing:.5px;color:rgba(255,255,255,.5);margin-top:6px;}
+
+    /* ── TABS ── */
+    .prof-tabs{max-width:1600px;margin:0 auto;padding:0 24px;display:flex;gap:0;border-bottom:none;background:transparent;margin-top:24px;}
+    .ptab{padding:12px 20px;border:none;background:transparent;color:rgba(255,255,255,.65);font-size:.9rem;font-weight:600;cursor:pointer;border-bottom:3px solid transparent;transition:.2s;}
+    .ptab:hover{color:rgba(255,255,255,.9);}
+    .ptab.active{color:var(--gold);border-bottom-color:var(--gold);}
+
+    /* ── MAIN ── */
+    .main{max-width:1600px;margin:0 auto;padding:28px 24px;display:grid;grid-template-columns:1fr 340px;gap:22px;align-items:start;}
+    @media(max-width:1024px){.main{grid-template-columns:1fr;}}
+
+    /* ── CARDS ── */
+    .card{background:var(--card);border:1px solid var(--border);border-radius:var(--radius);overflow:hidden;box-shadow:var(--shadow);}
+    .card-header{background:linear-gradient(135deg,var(--navy),var(--navy2));padding:16px 22px;display:flex;align-items:center;justify-content:space-between;}
+    .card-header h2{font-size:.95rem;font-weight:800;color:var(--white);}
+    .card-body{padding:24px;}
+
+    /* ── FORM ── */
+    .form-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px;}
+    @media(max-width:640px){.form-grid{grid-template-columns:1fr;}}
+    .field{display:flex;flex-direction:column;gap:6px;}
+    .field.full{grid-column:1/-1;}
+    label{font-size:.82rem;font-weight:600;color:var(--text);}
+    input,select,textarea{padding:11px 14px;border:1.5px solid var(--border);border-radius:9px;background:var(--bg);color:var(--text);font-size:.9rem;font-family:inherit;width:100%;transition:border-color .2s;outline:none;}
+    input:focus,select:focus,textarea:focus{border-color:var(--navy);}
+    input:disabled{opacity:.6;cursor:not-allowed;}
+    textarea{resize:vertical;min-height:80px;}
+    .input-hint{font-size:.75rem;color:var(--muted);margin-top:2px;}
+
+    /* ── BUTTONS ── */
+    .btn-primary{background:linear-gradient(135deg,var(--gold),#ffe07a);color:var(--navy);border:none;padding:11px 24px;border-radius:9px;font-weight:800;font-size:.9rem;cursor:pointer;transition:.15s;}
+    .btn-primary:hover{transform:translateY(-1px);box-shadow:0 4px 16px rgba(240,180,41,.4);}
+    .btn-secondary{background:linear-gradient(135deg,var(--navy),var(--navy3));color:var(--white);border:none;padding:11px 24px;border-radius:9px;font-weight:700;font-size:.9rem;cursor:pointer;transition:.15s;}
+    .btn-secondary:hover{transform:translateY(-1px);box-shadow:0 4px 16px rgba(10,22,40,.3);}
+    .btn-outline{background:transparent;border:2px solid var(--border);color:var(--text);padding:11px 24px;border-radius:9px;font-weight:700;font-size:.9rem;cursor:pointer;transition:.15s;}
+    .btn-outline:hover{border-color:var(--navy);color:var(--navy);}
+    .btn-danger{background:transparent;border:2px solid rgba(239,68,68,.3);color:var(--red);padding:11px 24px;border-radius:9px;font-weight:700;font-size:.9rem;cursor:pointer;transition:.15s;}
+    .btn-danger:hover{background:var(--red);color:#fff;border-color:var(--red);}
+    .btn-row{display:flex;gap:10px;flex-wrap:wrap;margin-top:20px;}
+
+    /* ── PASSWORD STRENGTH ── */
+    .pw-strength{height:4px;border-radius:50px;background:var(--border);margin-top:6px;overflow:hidden;}
+    .pw-strength-fill{height:100%;border-radius:50px;transition:width .3s,background .3s;width:0%;}
+
+    /* ── HISTORY MINI ── */
+    .history-mini{display:flex;flex-direction:column;gap:9px;}
+    .hm-item{display:flex;align-items:center;gap:12px;padding:11px 14px;background:var(--bg);border-radius:10px;border:1px solid var(--border);transition:.15s;}
+    .hm-item:hover{border-color:var(--navy3);transform:translateX(2px);}
+    .hm-sesi{font-size:.8rem;font-weight:800;color:var(--muted);min-width:40px;}
+    .hm-info{flex:1;}
+    .hm-info .hm-name{font-size:.87rem;font-weight:600;color:var(--text);}
+    .hm-info .hm-date{font-size:.75rem;color:var(--muted);}
+    .hm-score{font-size:1rem;font-weight:900;color:var(--gold);}
+    .hm-pass{font-size:.72rem;font-weight:700;padding:2px 8px;border-radius:5px;}
+    .hm-pass.ok{background:rgba(5,150,105,.12);color:#059669;}
+    .hm-pass.fail{background:rgba(239,68,68,.1);color:#ef4444;}
+
+    /* ── ACHIEVEMENT ── */
+    .ach-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;}
+    @media(max-width:480px){.ach-grid{grid-template-columns:repeat(2,1fr);}}
+    .ach-card{background:var(--bg);border:1px solid var(--border);border-radius:11px;padding:14px;text-align:center;transition:.2s;}
+    .ach-card:hover{transform:translateY(-2px);box-shadow:var(--shadow);}
+    .ach-card.earned{border-color:rgba(240,180,41,.4);background:rgba(240,180,41,.05);}
+    .ach-icon{font-size:1.8rem;margin-bottom:8px;}
+    .ach-name{font-size:.8rem;font-weight:700;color:var(--text);margin-bottom:3px;}
+    .ach-desc{font-size:.72rem;color:var(--muted);line-height:1.4;}
+    .ach-card:not(.earned){opacity:.45;filter:grayscale(1);}
+
+    /* ── SIDEBAR ── */
+    .sidebar{display:flex;flex-direction:column;gap:16px;position:sticky;top:82px;}
+
+    /* ── QUICK STATS GAUGE ── */
+    .quick-stat{display:flex;align-items:center;gap:14px;padding:12px 0;border-bottom:1px solid var(--border);}
+    .quick-stat:last-child{border-bottom:none;}
+    .qs-label{flex:1;font-size:.87rem;font-weight:600;color:var(--text);}
+    .qs-track{width:80px;height:7px;background:var(--border);border-radius:50px;overflow:hidden;}
+    .qs-fill{height:100%;border-radius:50px;transition:width 1s ease;}
+    .qs-val{font-size:.87rem;font-weight:800;color:var(--text);min-width:34px;text-align:right;}
+
+    /* ── TOAST ── */
+    .toast{position:fixed;bottom:24px;right:24px;background:var(--navy);color:var(--white);padding:13px 20px;border-radius:11px;font-size:.9rem;font-weight:600;z-index:9999;opacity:0;transform:translateY(10px);transition:opacity .3s,transform .3s;pointer-events:none;box-shadow:0 4px 20px rgba(0,0,0,.25);}
+    .toast.show{opacity:1;transform:translateY(0);}
+    .toast.success{background:var(--green);}
+    .toast.error{background:var(--red);}
+
+    /* ── SECTION TABS CONTENT ── */
+    .tab-content{display:none;}
+    .tab-content.active{display:block;}
+
+    /* ── DANGER ZONE ── */
+    .danger-zone{background:rgba(239,68,68,.04);border:1px solid rgba(239,68,68,.2);border-radius:12px;padding:20px;}
+    .danger-zone h3{font-size:.92rem;font-weight:700;color:var(--red);margin-bottom:8px;}
+    .danger-zone p{font-size:.85rem;color:var(--muted);margin-bottom:16px;line-height:1.6;}
+  </style>
+</head>
+<body>
+
+<!-- ═══════════════════ NAV ═══════════════════ -->
+<nav>
+  <div class="nav-inner">
+    <a href="index.html" class="nav-logo">
+      <div class="logo-icon">C</div>
+      <span>CPNS <em>Master</em> 2026</span>
+    </a>
+    <ul class="nav-links">
+      <li><a href="index.html">Beranda</a></li>
+      <li><a href="index.html#paket">Paket Tryout</a></li>
+      <li><a href="ranking.html">Ranking Nasional</a></li>
+      <li><a href="materi.html">Materi SKD</a></li>
+      <li><a href="history.html">Riwayat Nilai</a></li>
+      <li><a href="profil.html" class="active">Profil Saya</a></li>
+    </ul>
+    <div class="nav-actions">
+      <button class="btn-dark" onclick="toggleDark()" title="Toggle Dark Mode">🌙</button>
+      <div id="navUserSlot"></div>
+    </div>
+  </div>
+</nav>
+
+<!-- ═══════════════════ HERO ═══════════════════ -->
+<section class="profile-hero">
+  <div class="ph-inner">
+    <div class="avatar-band">
+      <div class="avatar-circle" id="avatarCircle" title="Klik untuk ganti foto">?</div>
+      <div class="avatar-info">
+        <h1 id="heroName">Memuat...</h1>
+        <p id="heroEmail">—</p>
+        <div class="avatar-chips">
+          <span class="chip" id="heroNoRef">No. —</span>
+          <span class="chip" id="heroProv">—</span>
+          <span class="chip gold" id="heroJoin">Bergabung —</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="stat-strip">
+      <div class="stat-box">
+        <div class="sb-num" id="stTotalTryout">0</div>
+        <div class="sb-label">Total Tryout</div>
+      </div>
+      <div class="stat-box">
+        <div class="sb-num gold" id="stNilaiTerbaik">—</div>
+        <div class="sb-label">Nilai Terbaik</div>
+      </div>
+      <div class="stat-box">
+        <div class="sb-num green" id="stLulus">0</div>
+        <div class="sb-label">Lulus Passing Grade</div>
+      </div>
+      <div class="stat-box">
+        <div class="sb-num" id="stRataRata">—</div>
+        <div class="sb-label">Rata-rata Nilai</div>
+      </div>
+    </div>
+
+    <!-- Tab switcher -->
+    <div class="prof-tabs">
+      <button class="ptab active" onclick="switchTab('info',this)">📋 Info Akun</button>
+      <button class="ptab" onclick="switchTab('password',this)">🔒 Ubah Password</button>
+      <button class="ptab" onclick="switchTab('achievements',this)">🏅 Pencapaian</button>
+      <button class="ptab" onclick="switchTab('danger',this)">⚠️ Lainnya</button>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════════════ MAIN ═══════════════════ -->
+<div class="main">
+
+  <!-- ── LEFT COLUMN ── -->
+  <div style="display:flex;flex-direction:column;gap:20px;">
+
+    <!-- TAB: Info Akun -->
+    <div class="tab-content active" id="tab-info">
+      <div class="card">
+        <div class="card-header">
+          <h2>👤 Informasi Profil</h2>
+          <span style="font-size:.78rem;color:rgba(255,255,255,.65);">Data disimpan lokal</span>
+        </div>
+        <div class="card-body">
+          <form id="profileForm" onsubmit="saveProfile(event)">
+            <div class="form-grid">
+              <div class="field full">
+                <label>Nama Lengkap *</label>
+                <input type="text" id="fName" required placeholder="Nama lengkap Anda"/>
+              </div>
+              <div class="field">
+                <label>Email *</label>
+                <input type="email" id="fEmail" required placeholder="email@contoh.com"/>
+              </div>
+              <div class="field">
+                <label>Nomor HP</label>
+                <input type="tel" id="fPhone" placeholder="08xxxxxxxxxx"/>
+              </div>
+              <div class="field">
+                <label>Provinsi</label>
+                <select id="fProv">
+                  <option value="">— Pilih Provinsi —</option>
+                  <option>Aceh</option><option>Sumatera Utara</option><option>Sumatera Barat</option>
+                  <option>Riau</option><option>Kepulauan Riau</option><option>Jambi</option>
+                  <option>Sumatera Selatan</option><option>Bangka Belitung</option><option>Bengkulu</option>
+                  <option>Lampung</option><option>DKI Jakarta</option><option>Jawa Barat</option>
+                  <option>Banten</option><option>Jawa Tengah</option><option>DI Yogyakarta</option>
+                  <option>Jawa Timur</option><option>Bali</option><option>Nusa Tenggara Barat</option>
+                  <option>Nusa Tenggara Timur</option><option>Kalimantan Barat</option>
+                  <option>Kalimantan Tengah</option><option>Kalimantan Selatan</option>
+                  <option>Kalimantan Timur</option><option>Kalimantan Utara</option>
+                  <option>Sulawesi Utara</option><option>Gorontalo</option><option>Sulawesi Tengah</option>
+                  <option>Sulawesi Barat</option><option>Sulawesi Selatan</option><option>Sulawesi Tenggara</option>
+                  <option>Maluku</option><option>Maluku Utara</option>
+                  <option>Papua</option><option>Papua Barat</option><option>Papua Selatan</option>
+                  <option>Papua Tengah</option><option>Papua Pegunungan</option><option>Papua Barat Daya</option>
+                </select>
+              </div>
+              <div class="field">
+                <label>Instansi Tujuan</label>
+                <input type="text" id="fInstansi" placeholder="Contoh: Kemenkeu, BKN, ..."/>
+              </div>
+              <div class="field">
+                <label>Formasi / Jabatan Bidik</label>
+                <input type="text" id="fFormasi" placeholder="Contoh: Analis Keuangan AHLI PERTAMA"/>
+              </div>
+              <div class="field full">
+                <label>Catatan / Target Belajar</label>
+                <textarea id="fCatatan" placeholder="Contoh: Target lulus TWK min 90, TIU min 100..."></textarea>
+              </div>
+            </div>
+            <div class="btn-row">
+              <button type="submit" class="btn-primary">💾 Simpan Perubahan</button>
+              <button type="button" class="btn-outline" onclick="resetForm()">↩ Reset</button>
+            </div>
+          </form>
+        </div>
+      </div>
+    </div>
+
+    <!-- TAB: Ubah Password -->
+    <div class="tab-content" id="tab-password">
+      <div class="card">
+        <div class="card-header">
+          <h2>🔒 Ubah Password</h2>
+        </div>
+        <div class="card-body">
+          <form id="pwForm" onsubmit="changePassword(event)">
+            <div style="display:flex;flex-direction:column;gap:16px;max-width:440px;">
+              <div class="field">
+                <label>Password Saat Ini *</label>
+                <input type="password" id="pwCurrent" required placeholder="Password lama Anda"/>
+              </div>
+              <div class="field">
+                <label>Password Baru *</label>
+                <input type="password" id="pwNew" required placeholder="Minimal 6 karakter" oninput="checkPwStrength(this.value)"/>
+                <div class="pw-strength"><div class="pw-strength-fill" id="pwStrengthBar"></div></div>
+                <span class="input-hint" id="pwHint">Masukkan password baru</span>
+              </div>
+              <div class="field">
+                <label>Konfirmasi Password Baru *</label>
+                <input type="password" id="pwConfirm" required placeholder="Ulangi password baru"/>
+              </div>
+            </div>
+            <div class="btn-row">
+              <button type="submit" class="btn-secondary">🔑 Ubah Password</button>
+            </div>
+          </form>
+        </div>
+      </div>
+    </div>
+
+    <!-- TAB: Pencapaian -->
+    <div class="tab-content" id="tab-achievements">
+      <div class="card">
+        <div class="card-header">
+          <h2>🏅 Pencapaian & Badge</h2>
+          <span style="font-size:.78rem;color:rgba(255,255,255,.65);" id="achEarned">0 diraih</span>
+        </div>
+        <div class="card-body">
+          <div class="ach-grid" id="achGrid"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- TAB: Lainnya (Danger Zone) -->
+    <div class="tab-content" id="tab-danger">
+      <div class="card">
+        <div class="card-header"><h2>⚙️ Pengaturan Lainnya</h2></div>
+        <div class="card-body" style="display:flex;flex-direction:column;gap:20px;">
+
+          <div>
+            <h3 style="font-size:.92rem;font-weight:700;margin-bottom:12px;">🌙 Preferensi Tampilan</h3>
+            <div style="display:flex;align-items:center;gap:14px;">
+              <span style="font-size:.88rem;color:var(--muted);">Mode gelap</span>
+              <button onclick="toggleDark()" id="darkModeBtn" style="padding:8px 18px;border-radius:8px;border:1.5px solid var(--border);background:var(--bg);color:var(--text);font-weight:700;cursor:pointer;font-size:.86rem;">🌙 Toggle Dark Mode</button>
+            </div>
+          </div>
+
+          <div>
+            <h3 style="font-size:.92rem;font-weight:700;margin-bottom:12px;">📤 Export Data Saya</h3>
+            <p style="font-size:.85rem;color:var(--muted);margin-bottom:12px;">Download semua riwayat tryout Anda dalam format JSON atau CSV.</p>
+            <div style="display:flex;gap:10px;flex-wrap:wrap;">
+              <button onclick="exportJSON()" class="btn-outline" style="font-size:.88rem;padding:9px 18px;">📄 Export JSON</button>
+              <button onclick="exportCSV()" class="btn-outline" style="font-size:.88rem;padding:9px 18px;">📊 Export CSV</button>
+            </div>
+          </div>
+
+          <div class="danger-zone">
+            <h3>🗑️ Hapus Semua Riwayat Tryout</h3>
+            <p>Tindakan ini akan menghapus <strong>semua data riwayat ujian</strong> Anda dari perangkat ini secara permanen. Data profil tidak ikut terhapus.</p>
+            <button onclick="clearHistory()" class="btn-danger" style="font-size:.88rem;padding:9px 18px;">🗑️ Hapus Riwayat Saya</button>
+          </div>
+
+          <div class="danger-zone" style="margin-top:4px;">
+            <h3>🚪 Keluar dari Akun</h3>
+            <p>Anda akan keluar dari sesi ini. Data yang sudah tersimpan tidak akan hilang.</p>
+            <button onclick="logout()" class="btn-danger" style="font-size:.88rem;padding:9px 18px;">🚪 Logout Sekarang</button>
+          </div>
+
+        </div>
+      </div>
+    </div>
+
+  </div><!-- end left -->
+
+  <!-- ── SIDEBAR ── -->
+  <div class="sidebar">
+
+    <!-- Riwayat Terbaru -->
+    <div class="card">
+      <div class="card-header">
+        <h2>📋 Riwayat Terbaru</h2>
+        <a href="history.html" style="font-size:.78rem;color:rgba(255,255,255,.65);text-decoration:none;">Lihat semua →</a>
+      </div>
+      <div class="card-body">
+        <div class="history-mini" id="historyMini">
+          <div style="text-align:center;padding:24px;color:var(--muted);font-size:.88rem;">Belum ada riwayat tryout</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Statistik Subtes -->
+    <div class="card">
+      <div class="card-header"><h2>📊 Statistik Subtes</h2></div>
+      <div class="card-body">
+        <div id="subTestStats">
+          <div class="quick-stat">
+            <span class="qs-label">TWK Terbaik</span>
+            <div class="qs-track"><div class="qs-fill" id="qs-twk" style="background:linear-gradient(90deg,#60a5fa,#3b82f6);width:0%;"></div></div>
+            <span class="qs-val" id="qv-twk">—</span>
+          </div>
+          <div class="quick-stat">
+            <span class="qs-label">TIU Terbaik</span>
+            <div class="qs-track"><div class="qs-fill" id="qs-tiu" style="background:linear-gradient(90deg,#a78bfa,#8b5cf6);width:0%;"></div></div>
+            <span class="qs-val" id="qv-tiu">—</span>
+          </div>
+          <div class="quick-stat">
+            <span class="qs-label">TKP Terbaik</span>
+            <div class="qs-track"><div class="qs-fill" id="qs-tkp" style="background:linear-gradient(90deg,#34d399,#059669);width:0%;"></div></div>
+            <span class="qs-val" id="qv-tkp">—</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Aksi Cepat -->
+    <div class="card">
+      <div class="card-header"><h2>⚡ Aksi Cepat</h2></div>
+      <div class="card-body" style="display:flex;flex-direction:column;gap:9px;">
+        <a href="exam.html" style="display:block;padding:12px;background:linear-gradient(135deg,var(--gold),#ffe07a);color:var(--navy);font-weight:800;border-radius:10px;text-decoration:none;text-align:center;font-size:.88rem;transition:.15s;" onmouseover="this.style.transform='translateY(-1px)'" onmouseout="this.style.transform=''">🚀 Mulai Tryout Baru</a>
+        <a href="ranking.html" style="display:block;padding:12px;background:linear-gradient(135deg,var(--navy),var(--navy3));color:#fff;font-weight:700;border-radius:10px;text-decoration:none;text-align:center;font-size:.88rem;transition:.15s;" onmouseover="this.style.transform='translateY(-1px)'" onmouseout="this.style.transform=''">🏆 Lihat Ranking Nasional</a>
+        <a href="history.html" style="display:block;padding:12px;background:transparent;border:2px solid var(--border);color:var(--text);font-weight:700;border-radius:10px;text-decoration:none;text-align:center;font-size:.88rem;transition:.15s;" onmouseover="this.style.borderColor='var(--navy)'" onmouseout="this.style.borderColor='var(--border)'">📊 Riwayat Nilai Lengkap</a>
+      </div>
+    </div>
+
+  </div><!-- end sidebar -->
+
+</div><!-- end main -->
+
+<!-- Toast -->
+<div class="toast" id="toast"></div>
+
+<script>
+// ─── Dark mode ───────────────────────────────────────────────────────────
+function toggleDark() {
+  const html = document.documentElement;
+  const isDark = html.getAttribute('data-theme') === 'dark';
+  html.setAttribute('data-theme', isDark ? 'light' : 'dark');
+  localStorage.setItem('cpns_theme', isDark ? 'light' : 'dark');
+}
+(function() {
+  const t = localStorage.getItem('cpns_theme');
+  if (t) document.documentElement.setAttribute('data-theme', t);
+})();
+
+// ─── Auth guard ──────────────────────────────────────────────────────────
+const user = requireAuth();
+if (!user) throw new Error('Not authenticated');
+
+// inject user nav
+(function() {
+  if (typeof injectUserNav === 'function') injectUserNav();
+})();
+
+// ─── Toast ───────────────────────────────────────────────────────────────
+function showToast(msg, type='') {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.className = 'toast show' + (type ? ' ' + type : '');
+  setTimeout(() => { t.className = 'toast'; }, 3000);
+}
+
+// ─── Load profile data ───────────────────────────────────────────────────
+let currentUser = JSON.parse(localStorage.getItem('cpns_user')) || {};
+
+function loadHero() {
+  const u = currentUser;
+  const initials = (u.name||'?').split(' ').slice(0,2).map(w=>w[0]||'?').join('').toUpperCase();
+  document.getElementById('avatarCircle').textContent = initials;
+  document.getElementById('heroName').textContent = u.name || '—';
+  document.getElementById('heroEmail').textContent = u.email || '—';
+  document.getElementById('heroNoRef').textContent = 'No. ' + (u.noRef || '—');
+  document.getElementById('heroProv').textContent = u.provinsi || u.prov || '—';
+  const joinDate = u.joinDate ? new Date(u.joinDate).toLocaleDateString('id-ID',{year:'numeric',month:'long'}) : '—';
+  document.getElementById('heroJoin').textContent = 'Bergabung ' + joinDate;
+}
+
+function loadForm() {
+  const u = currentUser;
+  document.getElementById('fName').value = u.name || '';
+  document.getElementById('fEmail').value = u.email || '';
+  document.getElementById('fPhone').value = u.phone || '';
+  const provEl = document.getElementById('fProv');
+  const prov = u.provinsi || u.prov || '';
+  for (let opt of provEl.options) { if (opt.value === prov || opt.text === prov) { opt.selected = true; break; } }
+  document.getElementById('fInstansi').value = u.instansi || '';
+  document.getElementById('fFormasi').value = u.formasi || '';
+  document.getElementById('fCatatan').value = u.catatan || '';
+}
+
+function resetForm() { loadForm(); showToast('Form direset ke data sebelumnya.'); }
+
+function saveProfile(e) {
+  e.preventDefault();
+  const name = document.getElementById('fName').value.trim();
+  const email = document.getElementById('fEmail').value.trim();
+  if (!name || !email) { showToast('Nama dan email wajib diisi.', 'error'); return; }
+
+  currentUser.name = name;
+  currentUser.email = email;
+  currentUser.phone = document.getElementById('fPhone').value.trim();
+  currentUser.provinsi = document.getElementById('fProv').value;
+  currentUser.prov = currentUser.provinsi; // compat alias
+  currentUser.instansi = document.getElementById('fInstansi').value.trim();
+  currentUser.formasi = document.getElementById('fFormasi').value.trim();
+  currentUser.catatan = document.getElementById('fCatatan').value.trim();
+
+  localStorage.setItem('cpns_user', JSON.stringify(currentUser));
+
+  // Also update in users array if exists
+  try {
+    const users = JSON.parse(localStorage.getItem('cpns_users') || '[]');
+    const idx = users.findIndex(u => u.email === email || u.email === currentUser.email);
+    if (idx !== -1) { users[idx] = { ...users[idx], ...currentUser }; localStorage.setItem('cpns_users', JSON.stringify(users)); }
+  } catch(err) {}
+
+  loadHero();
+  showToast('✅ Profil berhasil disimpan!', 'success');
+}
+
+// ─── Password change ─────────────────────────────────────────────────────
+function checkPwStrength(val) {
+  let score = 0;
+  if (val.length >= 6) score++;
+  if (val.length >= 10) score++;
+  if (/[A-Z]/.test(val)) score++;
+  if (/[0-9]/.test(val)) score++;
+  if (/[^A-Za-z0-9]/.test(val)) score++;
+  const bar = document.getElementById('pwStrengthBar');
+  const hint = document.getElementById('pwHint');
+  const widths = ['0%','25%','45%','65%','85%','100%'];
+  const colors = ['#e5e7eb','#ef4444','#f97316','#eab308','#22c55e','#059669'];
+  const labels = ['','Sangat Lemah','Lemah','Sedang','Kuat','Sangat Kuat'];
+  bar.style.width = widths[score];
+  bar.style.background = colors[score];
+  hint.textContent = labels[score] || '';
+}
+
+function changePassword(e) {
+  e.preventDefault();
+  const cur = document.getElementById('pwCurrent').value;
+  const nw = document.getElementById('pwNew').value;
+  const conf = document.getElementById('pwConfirm').value;
+
+  // Check current password
+  if (currentUser.password && cur !== currentUser.password) {
+    showToast('❌ Password saat ini salah.', 'error'); return;
+  }
+  if (nw.length < 6) { showToast('Password baru minimal 6 karakter.', 'error'); return; }
+  if (nw !== conf) { showToast('❌ Konfirmasi password tidak cocok.', 'error'); return; }
+
+  currentUser.password = nw;
+  localStorage.setItem('cpns_user', JSON.stringify(currentUser));
+
+  // Update in users array
+  try {
+    const users = JSON.parse(localStorage.getItem('cpns_users') || '[]');
+    const idx = users.findIndex(u => u.email === currentUser.email);
+    if (idx !== -1) { users[idx].password = nw; localStorage.setItem('cpns_users', JSON.stringify(users)); }
+  } catch(err) {}
+
+  document.getElementById('pwForm').reset();
+  document.getElementById('pwStrengthBar').style.width = '0%';
+  document.getElementById('pwHint').textContent = 'Masukkan password baru';
+  showToast('🔑 Password berhasil diubah!', 'success');
+}
+
+// ─── Load stats ──────────────────────────────────────────────────────────
+function loadStats() {
+  const allResults = JSON.parse(localStorage.getItem('cpns_sesi_results') || '[]');
+  const myResults = allResults.filter(r => r.name === currentUser.name);
+  const PG = { twk:65, tiu:80, tkp:143, total:288 };
+
+  const total = myResults.length;
+  const lulus = myResults.filter(r => r.twk>=PG.twk && r.tiu>=PG.tiu && r.tkp>=PG.tkp && r.total>=PG.total).length;
+  const best = total ? Math.max(...myResults.map(r=>r.total)) : null;
+  const avg = total ? Math.round(myResults.reduce((s,r)=>s+r.total,0)/total) : null;
+
+  document.getElementById('stTotalTryout').textContent = total;
+  document.getElementById('stNilaiTerbaik').textContent = best !== null ? best : '—';
+  document.getElementById('stLulus').textContent = lulus;
+  document.getElementById('stRataRata').textContent = avg !== null ? avg : '—';
+
+  // subtest best
+  if (total) {
+    const bestTWK = Math.max(...myResults.map(r=>r.twk));
+    const bestTIU = Math.max(...myResults.map(r=>r.tiu));
+    const bestTKP = Math.max(...myResults.map(r=>r.tkp));
+    document.getElementById('qs-twk').style.width = (bestTWK/150*100).toFixed(1)+'%';
+    document.getElementById('qv-twk').textContent = bestTWK;
+    document.getElementById('qs-tiu').style.width = (bestTIU/175*100).toFixed(1)+'%';
+    document.getElementById('qv-tiu').textContent = bestTIU;
+    document.getElementById('qs-tkp').style.width = (bestTKP/225*100).toFixed(1)+'%';
+    document.getElementById('qv-tkp').textContent = bestTKP;
+  }
+
+  // history mini — latest 5
+  const sorted = [...myResults].sort((a,b) => new Date(b.date)-new Date(a.date)).slice(0,5);
+  const mini = document.getElementById('historyMini');
+  if (!sorted.length) return;
+  mini.innerHTML = sorted.map(r => {
+    const pass = r.twk>=PG.twk && r.tiu>=PG.tiu && r.tkp>=PG.tkp && r.total>=PG.total;
+    const dateStr = r.date ? new Date(r.date).toLocaleDateString('id-ID',{day:'2-digit',month:'short'}) : '—';
+    return `<div class="hm-item">
+      <span class="hm-sesi">Sesi ${r.sesi||'—'}</span>
+      <div class="hm-info">
+        <div class="hm-name">SKD Lengkap</div>
+        <div class="hm-date">${dateStr}</div>
+      </div>
+      <span class="hm-score">${r.total}</span>
+      <span class="hm-pass ${pass?'ok':'fail'}">${pass?'Lulus':'Belum'}</span>
+    </div>`;
+  }).join('');
+
+  // achievements
+  loadAchievements(myResults, total, lulus, best);
+}
+
+// ─── Achievements ────────────────────────────────────────────────────────
+const ACHIEVEMENTS = [
+  { icon:'🚀', name:'Langkah Pertama',  desc:'Selesaikan tryout pertama', earned: (r,t,l,b) => t>=1 },
+  { icon:'🔥', name:'Aktif Berlatih',   desc:'Selesaikan 5 tryout',       earned: (r,t,l,b) => t>=5 },
+  { icon:'💪', name:'Pejuang CPNS',     desc:'Selesaikan 10 tryout',      earned: (r,t,l,b) => t>=10 },
+  { icon:'🏅', name:'Lulus Pertama',    desc:'Lulus passing grade',       earned: (r,t,l,b) => l>=1 },
+  { icon:'🥇', name:'Juara!',           desc:'Raih nilai total ≥ 400',    earned: (r,t,l,b) => b>=400 },
+  { icon:'⭐', name:'Bintang 5',        desc:'Lulus passing grade 5×',    earned: (r,t,l,b) => l>=5 },
+  { icon:'🎯', name:'Presisi TWK',      desc:'Skor TWK ≥ 120',            earned: (r,t,l,b) => r.some(x=>x.twk>=120) },
+  { icon:'🧠', name:'Otak Cemerlang',  desc:'Skor TIU ≥ 150',            earned: (r,t,l,b) => r.some(x=>x.tiu>=150) },
+  { icon:'💚', name:'Karakter Unggul', desc:'Skor TKP ≥ 200',            earned: (r,t,l,b) => r.some(x=>x.tkp>=200) },
+  { icon:'📈', name:'Terus Meningkat', desc:'Nilai terbaik ≥ 350',        earned: (r,t,l,b) => b>=350 },
+  { icon:'🎖️', name:'Elite',           desc:'Nilai terbaik ≥ 450',        earned: (r,t,l,b) => b>=450 },
+  { icon:'👑', name:'CPNS Master',     desc:'Lulus 10× passing grade',    earned: (r,t,l,b) => l>=10 },
+];
+
+function loadAchievements(results, total, lulus, best) {
+  let earned = 0;
+  const grid = document.getElementById('achGrid');
+  grid.innerHTML = ACHIEVEMENTS.map(a => {
+    const isEarned = a.earned(results, total, lulus, best);
+    if (isEarned) earned++;
+    return `<div class="ach-card${isEarned?' earned':''}" title="${a.desc}">
+      <div class="ach-icon">${a.icon}</div>
+      <div class="ach-name">${a.name}</div>
+      <div class="ach-desc">${a.desc}</div>
+    </div>`;
+  }).join('');
+  document.getElementById('achEarned').textContent = earned + ' diraih';
+}
+
+// ─── Tab switcher ────────────────────────────────────────────────────────
+function switchTab(name, btn) {
+  document.querySelectorAll('.tab-content').forEach(el => el.classList.remove('active'));
+  document.querySelectorAll('.ptab').forEach(el => el.classList.remove('active'));
+  document.getElementById('tab-'+name).classList.add('active');
+  if (btn) btn.classList.add('active');
+}
+
+// ─── Export ──────────────────────────────────────────────────────────────
+function exportJSON() {
+  const allResults = JSON.parse(localStorage.getItem('cpns_sesi_results') || '[]');
+  const mine = allResults.filter(r => r.name === currentUser.name);
+  const data = { profil: currentUser, riwayat: mine, exportedAt: new Date().toISOString() };
+  const blob = new Blob([JSON.stringify(data, null, 2)], {type:'application/json'});
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob);
+  a.download = 'cpns_profil_' + currentUser.name.replace(/\s+/g,'_') + '.json';
+  a.click(); showToast('📄 Data JSON berhasil diexport!', 'success');
+}
+
+function exportCSV() {
+  const allResults = JSON.parse(localStorage.getItem('cpns_sesi_results') || '[]');
+  const mine = allResults.filter(r => r.name === currentUser.name);
+  if (!mine.length) { showToast('Belum ada data untuk diexport.', 'error'); return; }
+  const rows = [['Sesi','Nama','Kota','TWK','TIU','TKP','Total','Tanggal']];
+  mine.forEach(r => rows.push([r.sesi||'',r.name||'',r.kota||'',r.twk,r.tiu,r.tkp,r.total,r.date||'']));
+  const csv = rows.map(r => r.map(v => `"${v}"`).join(',')).join('\n');
+  const blob = new Blob([csv], {type:'text/csv'});
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob);
+  a.download = 'riwayat_tryout_' + currentUser.name.replace(/\s+/g,'_') + '.csv';
+  a.click(); showToast('📊 CSV berhasil diexport!', 'success');
+}
+
+function clearHistory() {
+  if (!confirm('Yakin ingin menghapus semua riwayat tryout Anda?\n\nTindakan ini tidak dapat dibatalkan.')) return;
+  const allResults = JSON.parse(localStorage.getItem('cpns_sesi_results') || '[]');
+  const others = allResults.filter(r => r.name !== currentUser.name);
+  localStorage.setItem('cpns_sesi_results', JSON.stringify(others));
+  loadStats();
+  showToast('🗑️ Riwayat tryout berhasil dihapus.', 'success');
+}
+
+// ─── Init ────────────────────────────────────────────────────────────────
+loadHero();
+loadForm();
+loadStats();
+</script>
+</body>
+</html>

@@ -1,0 +1,834 @@
+<!DOCTYPE html>
+<html lang="id" data-theme="light">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Riwayat Nilai – CPNS Master 2026</title>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="supabase-client.js"></script>
+  <script src="auth.js"></script>
+  <style>
+    :root {
+      --navy:#0a1628; --navy2:#112240; --navy3:#1a3a5c;
+      --gold:#f0b429; --white:#ffffff;
+      --bg:#f0f4f8; --card:#ffffff;
+      --text:#1a202c; --muted:#64748b; --border:#e2e8f0;
+      --green:#059669; --red:#ef4444; --yellow:#d97706;
+      --radius:14px;
+    }
+    [data-theme="dark"] {
+      --bg:#0a1628; --card:#112240; --text:#e2e8f0;
+      --muted:#94a3b8; --border:#1e3a5f;
+    }
+    *{margin:0;padding:0;box-sizing:border-box;}
+    body{font-family:'Segoe UI',system-ui,sans-serif;background:var(--bg);color:var(--text);min-height:100vh;}
+
+    /* ── NAV ── */
+    nav{background:var(--navy);position:sticky;top:0;z-index:100;box-shadow:0 2px 20px rgba(0,0,0,.3);}
+    .nav-inner{max-width:1600px;margin:auto;padding:0 24px;display:flex;align-items:center;justify-content:space-between;height:62px;}
+    .nav-logo{font-size:1.1rem;font-weight:800;color:var(--white);text-decoration:none;}
+    .nav-logo em{color:var(--gold);font-style:normal;}
+    .nav-links{display:flex;gap:4px;list-style:none;}
+    .nav-links a{color:rgba(255,255,255,.75);text-decoration:none;padding:8px 14px;border-radius:8px;font-size:.88rem;font-weight:500;transition:.2s;}
+    .nav-links a:hover,.nav-links a.active{color:var(--gold);background:rgba(255,255,255,.08);}
+    .nav-actions{display:flex;gap:10px;align-items:center;}
+    .btn-dark{background:rgba(255,255,255,.08);border:none;color:var(--white);width:34px;height:34px;border-radius:8px;cursor:pointer;font-size:1rem;}
+    @media(max-width:768px){
+      .nav-links{display:none;}
+    }
+
+    /* ── HERO ── */
+    .page-hero{background:linear-gradient(135deg,var(--navy) 0%,var(--navy2) 60%,var(--navy3) 100%);padding:44px 24px 36px;position:relative;overflow:hidden;}
+    .page-hero::before{content:'';position:absolute;top:-80px;right:-80px;width:360px;height:360px;border-radius:50%;background:radial-gradient(circle,rgba(240,180,41,.13) 0%,transparent 70%);}
+    .ph-inner{max-width:1600px;margin:auto;position:relative;z-index:1;}
+    .ph-row{display:flex;align-items:flex-start;justify-content:space-between;gap:20px;flex-wrap:wrap;}
+    .ph-left h1{font-size:1.6rem;font-weight:900;color:var(--white);margin-bottom:6px;}
+    .ph-left p{color:rgba(255,255,255,.65);font-size:.93rem;}
+    .ph-left .ph-meta{display:flex;gap:12px;margin-top:14px;flex-wrap:wrap;}
+    .ph-meta .chip{background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.12);color:rgba(255,255,255,.8);padding:5px 14px;border-radius:50px;font-size:.82rem;font-weight:600;}
+
+    /* ── STAT ROW ── */
+    .stat-strip{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-top:28px;}
+    @media(max-width:640px){.stat-strip{grid-template-columns:repeat(2,1fr);}}
+    .stat-box{background:rgba(255,255,255,.07);backdrop-filter:blur(10px);border:1px solid rgba(255,255,255,.1);border-radius:12px;padding:18px 16px;text-align:center;}
+    .stat-box .sb-num{font-size:2rem;font-weight:900;color:var(--white);line-height:1;}
+    .stat-box .sb-num.gold{color:var(--gold);}
+    .stat-box .sb-num.green{color:#34d399;}
+    .stat-box .sb-num.red{color:#f87171;}
+    .stat-box .sb-label{font-size:.75rem;text-transform:uppercase;letter-spacing:.5px;color:rgba(255,255,255,.5);margin-top:6px;}
+
+    /* ── MAIN ── */
+    .main{max-width:1600px;margin:0 auto;padding:28px 24px;display:grid;grid-template-columns:1fr 320px;gap:22px;align-items:start;}
+    @media(max-width:1024px){.main{grid-template-columns:1fr;}}
+
+    /* ── CARD ── */
+    .card{background:var(--card);border:1px solid var(--border);border-radius:var(--radius);overflow:hidden;}
+    .card-header{background:linear-gradient(135deg,var(--navy),var(--navy2));padding:16px 22px;display:flex;align-items:center;justify-content:space-between;}
+    .card-header h2{font-size:1rem;font-weight:800;color:var(--white);}
+    .card-body{padding:22px;}
+
+    /* ── FILTERS ── */
+    .filter-bar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:18px;}
+    .filter-select{background:var(--bg);border:1px solid var(--border);border-radius:9px;padding:8px 14px;color:var(--text);font-size:.87rem;cursor:pointer;outline:none;font-weight:500;}
+    .tab-filter{display:flex;border:1px solid var(--border);border-radius:9px;overflow:hidden;}
+    .tf-btn{padding:8px 16px;border:none;background:transparent;cursor:pointer;font-size:.82rem;font-weight:600;color:var(--muted);transition:.2s;}
+    .tf-btn.active{background:var(--navy);color:var(--white);}
+    .search-box{background:var(--bg);border:1px solid var(--border);border-radius:9px;padding:8px 14px;color:var(--text);font-size:.87rem;outline:none;min-width:180px;}
+    .search-box::placeholder{color:var(--muted);}
+    .sort-btn{background:transparent;border:1px solid var(--border);border-radius:9px;padding:8px 14px;color:var(--text);font-size:.82rem;font-weight:600;cursor:pointer;display:flex;align-items:center;gap:6px;}
+
+    /* ── TABLE ── */
+    .table-wrap{overflow-x:auto;border-radius:10px;}
+    table{width:100%;border-collapse:collapse;}
+    thead th{background:linear-gradient(135deg,var(--navy),var(--navy2));color:rgba(255,255,255,.85);padding:12px 14px;font-size:.77rem;text-align:left;text-transform:uppercase;letter-spacing:.4px;white-space:nowrap;cursor:pointer;user-select:none;}
+    thead th:hover{background:var(--navy3);}
+    thead th .sort-icon{margin-left:4px;opacity:.5;}
+    thead th.sorted .sort-icon{opacity:1;color:var(--gold);}
+    tbody tr{border-bottom:1px solid var(--border);transition:background .15s;}
+    tbody tr:hover{background:var(--bg);}
+    tbody td{padding:12px 14px;font-size:.88rem;white-space:nowrap;}
+    .empty-state{text-align:center;padding:60px 20px;color:var(--muted);}
+    .empty-state .es-icon{font-size:3rem;margin-bottom:14px;}
+    .empty-state h3{font-size:1.1rem;font-weight:700;color:var(--text);margin-bottom:8px;}
+    .empty-state p{font-size:.88rem;line-height:1.6;}
+
+    /* ── BADGES ── */
+    .rank-badge{display:inline-flex;align-items:center;justify-content:center;width:28px;height:28px;border-radius:7px;font-weight:800;font-size:.8rem;}
+    .rk1{background:linear-gradient(135deg,#f59e0b,#fbbf24);color:#fff;}
+    .rk2{background:linear-gradient(135deg,#9ca3af,#d1d5db);color:#fff;}
+    .rk3{background:linear-gradient(135deg,#b45309,#d97706);color:#fff;}
+    .rko{background:var(--bg);color:var(--muted);}
+    .pill{display:inline-block;padding:3px 10px;border-radius:50px;font-size:.77rem;font-weight:700;}
+    .pill-pass{background:rgba(5,150,105,.12);color:#059669;}
+    .pill-fail{background:rgba(239,68,68,.1);color:#ef4444;}
+    .pill-blue{background:rgba(59,130,212,.12);color:#3b82d4;}
+    .pill-gold{background:rgba(240,180,41,.13);color:#d97706;}
+    .score-cell{font-weight:700;}
+    .score-high{color:#059669;}
+    .score-mid{color:#d97706;}
+    .score-low{color:#ef4444;}
+
+    /* ── HISTORY CARDS (mobile-alt) ── */
+    .history-cards{display:flex;flex-direction:column;gap:14px;}
+    .hc{background:var(--card);border:1px solid var(--border);border-radius:14px;overflow:hidden;transition:box-shadow .2s;}
+    .hc:hover{box-shadow:0 4px 20px rgba(0,0,0,.08);}
+    .hc-top{background:linear-gradient(135deg,var(--navy),var(--navy2));padding:14px 18px;display:flex;justify-content:space-between;align-items:center;}
+    .hc-top .hc-paket{font-size:.88rem;font-weight:800;color:var(--white);}
+    .hc-top .hc-date{font-size:.77rem;color:rgba(255,255,255,.6);}
+    .hc-scores{display:grid;grid-template-columns:repeat(4,1fr);gap:0;border-bottom:1px solid var(--border);}
+    .hc-score{padding:14px 10px;text-align:center;border-right:1px solid var(--border);}
+    .hc-score:last-child{border-right:none;}
+    .hc-score .hs-val{font-size:1.4rem;font-weight:900;}
+    .hc-score .hs-label{font-size:.7rem;text-transform:uppercase;letter-spacing:.4px;color:var(--muted);margin-top:3px;}
+    .hc-score .hs-pg{font-size:.72rem;color:var(--muted);}
+    .hc-foot{padding:12px 18px;display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;}
+    .hc-rank{font-size:.82rem;color:var(--muted);}
+    .btn-detail{background:linear-gradient(135deg,var(--navy),var(--navy2));color:var(--white);border:none;padding:7px 16px;border-radius:8px;font-size:.82rem;font-weight:700;cursor:pointer;text-decoration:none;display:inline-block;}
+
+    /* ── SIDEBAR ── */
+    .sidebar{display:flex;flex-direction:column;gap:16px;position:sticky;top:82px;}
+    .profile-box{background:linear-gradient(135deg,var(--navy),var(--navy2));border-radius:var(--radius);padding:24px;text-align:center;}
+    .profile-avatar{width:68px;height:68px;border-radius:16px;background:linear-gradient(135deg,var(--gold),#ffe07a);display:flex;align-items:center;justify-content:center;font-size:1.6rem;font-weight:900;color:var(--navy);margin:0 auto 14px;}
+    .profile-name{font-size:1.1rem;font-weight:800;color:var(--white);margin-bottom:4px;}
+    .profile-email{font-size:.8rem;color:rgba(255,255,255,.6);margin-bottom:12px;}
+    .profile-tags{display:flex;gap:7px;justify-content:center;flex-wrap:wrap;}
+    .profile-tag{background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.15);color:rgba(255,255,255,.75);padding:4px 12px;border-radius:50px;font-size:.77rem;font-weight:600;}
+
+    .best-box{background:var(--card);border:1px solid var(--border);border-radius:var(--radius);padding:20px;}
+    .best-box h3{font-size:.88rem;font-weight:800;text-transform:uppercase;letter-spacing:.5px;color:var(--muted);margin-bottom:16px;}
+    .best-row{display:flex;align-items:center;justify-content:space-between;padding:10px 0;border-bottom:1px solid var(--border);}
+    .best-row:last-child{border-bottom:none;}
+    .best-label{font-size:.87rem;font-weight:600;color:var(--text);}
+    .best-val{font-size:1.1rem;font-weight:900;}
+    .best-val.gold{color:var(--gold);}
+    .best-val.green{color:var(--green);}
+    .best-val.blue{color:#3b82d4;}
+    .best-val.purple{color:#8b5cf6;}
+
+    .trend-box{background:var(--card);border:1px solid var(--border);border-radius:var(--radius);padding:20px;}
+    .trend-box h3{font-size:.88rem;font-weight:800;text-transform:uppercase;letter-spacing:.5px;color:var(--muted);margin-bottom:16px;}
+    .trend-chart{display:flex;align-items:flex-end;gap:4px;height:80px;border-bottom:1px solid var(--border);padding-bottom:4px;margin-bottom:8px;}
+    .trend-bar{flex:1;border-radius:4px 4px 0 0;min-height:4px;transition:height .4s;cursor:pointer;position:relative;}
+    .trend-bar:hover::after{content:attr(data-val);position:absolute;bottom:calc(100% + 4px);left:50%;transform:translateX(-50%);background:var(--navy);color:#fff;padding:3px 7px;border-radius:5px;font-size:.72rem;font-weight:700;white-space:nowrap;}
+    .trend-labels{display:flex;gap:4px;}
+    .trend-label{flex:1;text-align:center;font-size:.65rem;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+
+    .action-box{background:var(--card);border:1px solid var(--border);border-radius:var(--radius);padding:20px;}
+    .action-box h3{font-size:.88rem;font-weight:800;text-transform:uppercase;letter-spacing:.5px;color:var(--muted);margin-bottom:14px;}
+    .btn-full{display:block;width:100%;padding:12px;border-radius:10px;border:none;cursor:pointer;font-weight:700;font-size:.88rem;text-align:center;text-decoration:none;transition:transform .15s,box-shadow .15s;margin-bottom:10px;}
+    .btn-full:last-child{margin-bottom:0;}
+    .btn-full:hover{transform:translateY(-1px);}
+    .btn-gold-full{background:linear-gradient(135deg,var(--gold),#ffe07a);color:var(--navy);}
+    .btn-navy-full{background:linear-gradient(135deg,var(--navy),var(--navy3));color:var(--white);}
+    .btn-outline-full{background:transparent;border:2px solid var(--border)!important;color:var(--text);}
+
+    /* ── PAGINATION ── */
+    .pagination{display:flex;align-items:center;justify-content:space-between;margin-top:16px;flex-wrap:wrap;gap:10px;}
+    .pg-info{font-size:.85rem;color:var(--muted);}
+    .pg-btns{display:flex;gap:6px;}
+    .pg-btn{padding:7px 13px;border-radius:8px;border:1px solid var(--border);background:var(--bg);color:var(--text);font-size:.83rem;font-weight:600;cursor:pointer;transition:.15s;}
+    .pg-btn:hover{border-color:var(--navy);color:var(--navy);}
+    .pg-btn.active{background:var(--navy);border-color:var(--navy);color:var(--white);}
+    .pg-btn:disabled{opacity:.4;cursor:default;}
+  </style>
+</head>
+<body>
+
+<!-- ══════════════════════════════════════════════
+     NAVBAR
+══════════════════════════════════════════════ -->
+<nav>
+  <div class="nav-inner">
+    <a href="index.html" class="nav-logo">CPNS <em>Master</em> 2026</a>
+    <ul class="nav-links">
+      <li><a href="index.html">Beranda</a></li>
+      <li><a href="index.html#paket">Paket Tryout</a></li>
+      <li><a href="ranking.html">Ranking Nasional</a></li>
+      <li><a href="materi.html">Materi SKD</a></li>
+      <li><a href="history.html" class="active">Riwayat Nilai</a></li>
+      <li><a href="profil.html">Profil Saya</a></li>
+    </ul>
+    <div class="nav-actions">
+      <button class="btn-dark" onclick="toggleDark()" title="Toggle Dark Mode">🌙</button>
+    </div>
+  </div>
+</nav>
+
+<!-- ══════════════════════════════════════════════
+     PAGE HERO
+══════════════════════════════════════════════ -->
+<section class="page-hero">
+  <div class="ph-inner">
+    <div class="ph-row">
+      <div class="ph-left">
+        <h1>📋 Riwayat Nilai Tryout</h1>
+        <p>Semua hasil tryout yang pernah Anda kerjakan tercatat di sini</p>
+        <div class="ph-meta">
+          <span class="chip" id="heroName">👤 —</span>
+          <span class="chip" id="heroInst">🏢 —</span>
+          <span class="chip" id="heroJoin">📅 Bergabung —</span>
+        </div>
+      </div>
+    </div>
+    <div class="stat-strip">
+      <div class="stat-box">
+        <div class="sb-num" id="statTotal">0</div>
+        <div class="sb-label">Total Tryout</div>
+      </div>
+      <div class="stat-box">
+        <div class="sb-num gold" id="statBest">—</div>
+        <div class="sb-label">Nilai Tertinggi</div>
+      </div>
+      <div class="stat-box">
+        <div class="sb-num green" id="statLulus">0</div>
+        <div class="sb-label">Lulus Passing Grade</div>
+      </div>
+      <div class="stat-box">
+        <div class="sb-num" id="statAvg">—</div>
+        <div class="sb-label">Rata-rata Nilai</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ══════════════════════════════════════════════
+     MAIN CONTENT
+══════════════════════════════════════════════ -->
+<div class="main">
+
+  <!-- ── LEFT: Table & Cards ── -->
+  <div style="display:flex;flex-direction:column;gap:20px;">
+
+    <!-- TABLE VIEW -->
+    <div class="card">
+      <div class="card-header">
+        <h2>📊 Semua Riwayat Nilai</h2>
+        <span style="font-size:.8rem;color:rgba(255,255,255,.65)" id="totalLabel">0 tryout</span>
+      </div>
+      <div class="card-body">
+
+        <!-- Filter Bar -->
+        <div class="filter-bar">
+          <div class="tab-filter">
+            <button class="tf-btn active" onclick="setFilter('semua',this)">Semua</button>
+            <button class="tf-btn" onclick="setFilter('lulus',this)">Lulus</button>
+            <button class="tf-btn" onclick="setFilter('belum',this)">Belum Lulus</button>
+          </div>
+          <select class="filter-select" id="filterPaket" onchange="applyFilters()">
+            <option value="">Semua Paket</option>
+            <option value="SKD">SKD</option>
+          </select>
+          <input type="search" class="search-box" id="searchBox" placeholder="🔍 Cari nama/paket..." oninput="applyFilters()">
+          <button class="sort-btn" onclick="toggleSort()">
+            <span>Urutkan</span><span id="sortIcon">↓</span>
+          </button>
+        </div>
+
+        <!-- Table -->
+        <div class="table-wrap" id="tableWrap">
+          <table>
+            <thead>
+              <tr>
+                <th onclick="sortBy('no')">#<span class="sort-icon" id="si_no">↕</span></th>
+                <th onclick="sortBy('paket')">Paket<span class="sort-icon" id="si_paket">↕</span></th>
+                <th onclick="sortBy('date')">Tanggal<span class="sort-icon" id="si_date">↕</span></th>
+                <th onclick="sortBy('twk')">TWK<span class="sort-icon" id="si_twk">↕</span></th>
+                <th onclick="sortBy('tiu')">TIU<span class="sort-icon" id="si_tiu">↕</span></th>
+                <th onclick="sortBy('tkp')">TKP<span class="sort-icon" id="si_tkp">↕</span></th>
+                <th onclick="sortBy('total')">Total<span class="sort-icon" id="si_total">↕</span></th>
+                <th>Status</th>
+                <th>Aksi</th>
+              </tr>
+            </thead>
+            <tbody id="historyTable"></tbody>
+          </table>
+          <div class="empty-state" id="emptyState" style="display:none;">
+            <div class="es-icon">📭</div>
+            <h3>Belum ada riwayat tryout</h3>
+            <p>Anda belum pernah mengerjakan tryout.<br>Mulai tryout pertama Anda sekarang!</p>
+            <a href="exam.html" style="display:inline-block;margin-top:16px;background:linear-gradient(135deg,var(--gold),#ffe07a);color:var(--navy);padding:11px 24px;border-radius:10px;font-weight:700;font-size:.9rem;text-decoration:none;">🚀 Mulai Tryout Sekarang</a>
+          </div>
+        </div>
+
+        <!-- Pagination -->
+        <div class="pagination" id="pagination"></div>
+
+      </div>
+    </div>
+
+    <!-- CARD VIEW (alternative per-entry visual) -->
+    <div class="card" id="cardViewSection" style="display:none;">
+      <div class="card-header">
+        <h2>🗂️ Tampilan Kartu</h2>
+        <button onclick="toggleView()" style="background:rgba(255,255,255,.12);border:none;color:var(--white);padding:5px 12px;border-radius:7px;cursor:pointer;font-size:.78rem;font-weight:600">↑ Ke Tabel</button>
+      </div>
+      <div class="card-body">
+        <div class="history-cards" id="historyCards"></div>
+      </div>
+    </div>
+
+    <!-- VIEW TOGGLE -->
+    <div style="text-align:center;margin-top:-8px;">
+      <button onclick="toggleView()" style="background:var(--card);border:1px solid var(--border);color:var(--muted);padding:9px 20px;border-radius:9px;cursor:pointer;font-size:.84rem;font-weight:600;" id="viewToggleBtn">🗂️ Lihat Tampilan Kartu</button>
+    </div>
+
+  </div>
+
+  <!-- ── RIGHT: Sidebar ── -->
+  <div class="sidebar">
+
+    <!-- Profile -->
+    <div class="profile-box">
+      <div class="profile-avatar" id="sideAvatar">?</div>
+      <div class="profile-name" id="sideName">—</div>
+      <div class="profile-email" id="sideEmail">—</div>
+      <div class="profile-tags">
+        <span class="profile-tag" id="sideProvinsi">—</span>
+        <span class="profile-tag" id="sideInstansi">—</span>
+      </div>
+    </div>
+
+    <!-- Best Scores -->
+    <div class="best-box">
+      <h3>🏆 Nilai Terbaik</h3>
+      <div class="best-row">
+        <span class="best-label">Total Tertinggi</span>
+        <span class="best-val gold" id="bvTotal">—</span>
+      </div>
+      <div class="best-row">
+        <span class="best-label">TWK Terbaik</span>
+        <span class="best-val blue" id="bvTWK">—</span>
+      </div>
+      <div class="best-row">
+        <span class="best-label">TIU Terbaik</span>
+        <span class="best-val purple" id="bvTIU" style="color:#8b5cf6">—</span>
+      </div>
+      <div class="best-row">
+        <span class="best-label">TKP Terbaik</span>
+        <span class="best-val green" id="bvTKP">—</span>
+      </div>
+      <div class="best-row">
+        <span class="best-label">Rata-rata</span>
+        <span class="best-val" id="bvAvg" style="color:var(--muted)">—</span>
+      </div>
+    </div>
+
+    <!-- Trend Chart -->
+    <div class="trend-box" id="trendSection">
+      <h3>📈 Tren Nilai Total</h3>
+      <div class="trend-chart" id="trendChart"></div>
+      <div class="trend-labels" id="trendLabels"></div>
+      <div style="font-size:.78rem;color:var(--muted);margin-top:8px;text-align:center;">Hover pada bar untuk melihat nilai</div>
+    </div>
+
+    <!-- Actions -->
+    <div class="action-box">
+      <h3>⚡ Aksi</h3>
+      <a href="exam.html" class="btn-full btn-gold-full">🚀 Tryout Baru</a>
+      <button onclick="exportCSV()" class="btn-full btn-navy-full">⬇️ Export CSV</button>
+      <a href="index.html" class="btn-full btn-outline-full">🏠 Kembali Beranda</a>
+    </div>
+
+  </div>
+</div>
+
+<script>
+// ════════════════════════════════════
+//  DARK MODE
+// ════════════════════════════════════
+function toggleDark(){
+  const html=document.documentElement;
+  const dark=html.getAttribute('data-theme')==='dark';
+  html.setAttribute('data-theme',dark?'light':'dark');
+  document.querySelector('.btn-dark').textContent=dark?'🌙':'☀️';
+  localStorage.setItem('cpns_theme',dark?'light':'dark');
+}
+(function(){
+  const t=localStorage.getItem('cpns_theme');
+  if(t==='dark'){document.documentElement.setAttribute('data-theme','dark');document.querySelector('.btn-dark').textContent='☀️';}
+})();
+
+// ════════════════════════════════════
+//  AUTH GUARD + USER INFO
+// ════════════════════════════════════
+const user = requireAuth();
+if(!user) throw new Error('Not authenticated');
+
+// Fill hero
+document.getElementById('heroName').textContent = '👤 ' + user.name;
+document.getElementById('heroInst').textContent = '🏢 ' + (user.instansi || 'Belum diisi');
+const joinYear = user.joinDate ? new Date(user.joinDate).getFullYear() : new Date().getFullYear();
+document.getElementById('heroJoin').textContent = '📅 Bergabung ' + joinYear;
+
+// Fill sidebar profile
+const initials = user.name.split(' ').slice(0,2).map(w=>w[0]?.toUpperCase()||'').join('');
+document.getElementById('sideAvatar').textContent = initials;
+document.getElementById('sideName').textContent = user.name;
+document.getElementById('sideEmail').textContent = user.email;
+document.getElementById('sideProvinsi').textContent = user.provinsi || '—';
+document.getElementById('sideInstansi').textContent = user.instansi || 'Belum diisi';
+
+// Inject user dropdown nav
+injectUserNav();
+
+// ════════════════════════════════════
+//  LOAD DATA FROM LOCALSTORAGE
+// ════════════════════════════════════
+const PG = { twk:65, tiu:80, tkp:143, total:288 };
+
+function isPass(r){ return r.twk>=PG.twk && r.tiu>=PG.tiu && r.tkp>=PG.tkp && r.total>=PG.total; }
+
+function getMyResults(){
+  try {
+    const all = JSON.parse(localStorage.getItem('cpns_sesi_results') || '[]');
+    // Filter only current user's results
+    return all.filter(r => r.name === user.name);
+  } catch(e){ return []; }
+}
+
+function getPaketLabel(r){
+  if(r.sesi) return 'SKD Sesi ' + r.sesi;
+  return r.paket || 'SKD';
+}
+
+function formatDate(iso){
+  if(!iso) return '—';
+  const d = new Date(iso);
+  return d.toLocaleDateString('id-ID',{day:'2-digit',month:'short',year:'numeric'});
+}
+function formatTime(iso){
+  if(!iso) return '';
+  const d = new Date(iso);
+  return d.toLocaleTimeString('id-ID',{hour:'2-digit',minute:'2-digit'});
+}
+
+// ════════════════════════════════════
+//  STATE
+// ════════════════════════════════════
+let allData = getMyResults();
+let filtered = [...allData];
+let sortField = 'date';
+let sortDir = 'desc'; // newest first
+let currentFilter = 'semua';
+let currentPage = 1;
+const perPage = 10;
+let viewMode = 'table'; // 'table' | 'card'
+
+// ════════════════════════════════════
+//  COMPUTE STATS
+// ════════════════════════════════════
+function computeStats(data){
+  if(!data.length) return { total:0, best:null, lulus:0, avg:null };
+  const total = data.length;
+  const lulus = data.filter(isPass).length;
+  const best = Math.max(...data.map(r=>r.total));
+  const avg = Math.round(data.reduce((s,r)=>s+r.total,0)/total);
+  return { total, best, lulus, avg };
+}
+
+function computeBest(data){
+  if(!data.length) return null;
+  return {
+    total: Math.max(...data.map(r=>r.total)),
+    twk:   Math.max(...data.map(r=>r.twk)),
+    tiu:   Math.max(...data.map(r=>r.tiu)),
+    tkp:   Math.max(...data.map(r=>r.tkp)),
+    avg:   Math.round(data.reduce((s,r)=>s+r.total,0)/data.length)
+  };
+}
+
+// ════════════════════════════════════
+//  RENDER STATS
+// ════════════════════════════════════
+function renderStats(){
+  const s = computeStats(allData);
+  animNum('statTotal', s.total);
+  animNum('statLulus', s.lulus);
+  document.getElementById('statBest').textContent = s.best !== null ? s.best : '—';
+  document.getElementById('statAvg').textContent  = s.avg  !== null ? s.avg  : '—';
+
+  const b = computeBest(allData);
+  if(b){
+    document.getElementById('bvTotal').textContent = b.total;
+    document.getElementById('bvTWK').textContent   = b.twk;
+    document.getElementById('bvTIU').textContent   = b.tiu;
+    document.getElementById('bvTKP').textContent   = b.tkp;
+    document.getElementById('bvAvg').textContent   = b.avg;
+  }
+}
+
+function animNum(id, target, dur=600){
+  const el = document.getElementById(id);
+  if(!el) return;
+  const start = Date.now();
+  const tick = () => {
+    const p = Math.min((Date.now()-start)/dur, 1);
+    el.textContent = Math.round(p * target);
+    if(p < 1) requestAnimationFrame(tick);
+  };
+  tick();
+}
+
+// ════════════════════════════════════
+//  FILTERS & SORT
+// ════════════════════════════════════
+function setFilter(f, btn){
+  currentFilter = f;
+  currentPage = 1;
+  document.querySelectorAll('.tf-btn').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+  applyFilters();
+}
+
+function applyFilters(){
+  const search = document.getElementById('searchBox').value.trim().toLowerCase();
+  const paket  = document.getElementById('filterPaket').value;
+
+  filtered = allData.filter(r => {
+    const lbl = getPaketLabel(r).toLowerCase();
+    if(currentFilter==='lulus' && !isPass(r)) return false;
+    if(currentFilter==='belum' && isPass(r)) return false;
+    if(paket && !lbl.includes(paket.toLowerCase())) return false;
+    if(search && !lbl.includes(search) && !r.name?.toLowerCase().includes(search)) return false;
+    return true;
+  });
+
+  sortFiltered();
+  currentPage = 1;
+  renderTable();
+  renderCards();
+}
+
+let activeSortField = 'date';
+let activeSortDir = 'desc';
+
+function sortBy(field){
+  if(activeSortField === field){
+    activeSortDir = activeSortDir === 'asc' ? 'desc' : 'asc';
+  } else {
+    activeSortField = field;
+    activeSortDir = 'desc';
+  }
+  // Update sort icons
+  ['no','paket','date','twk','tiu','tkp','total'].forEach(f => {
+    const el = document.getElementById('si_'+f);
+    if(el){
+      el.textContent = f === activeSortField ? (activeSortDir==='asc'?'↑':'↓') : '↕';
+    }
+    const th = document.querySelector(`thead th[onclick="sortBy('${f}')"]`);
+    if(th) th.classList.toggle('sorted', f === activeSortField);
+  });
+  sortFiltered();
+  renderTable();
+}
+
+function toggleSort(){
+  activeSortDir = activeSortDir === 'asc' ? 'desc' : 'asc';
+  document.getElementById('sortIcon').textContent = activeSortDir === 'asc' ? '↑' : '↓';
+  sortFiltered();
+  renderTable();
+  renderCards();
+}
+
+function sortFiltered(){
+  const f = activeSortField;
+  const d = activeSortDir === 'asc' ? 1 : -1;
+  filtered.sort((a,b) => {
+    if(f==='date') return d * (new Date(a.date)-new Date(b.date));
+    if(f==='twk')  return d * (a.twk - b.twk);
+    if(f==='tiu')  return d * (a.tiu - b.tiu);
+    if(f==='tkp')  return d * (a.tkp - b.tkp);
+    if(f==='total')return d * (a.total - b.total);
+    if(f==='paket')return d * getPaketLabel(a).localeCompare(getPaketLabel(b));
+    return 0;
+  });
+}
+
+// ════════════════════════════════════
+//  SCORE COLOR
+// ════════════════════════════════════
+function scoreClass(val, pg){
+  if(val >= pg * 1.2) return 'score-cell score-high';
+  if(val >= pg)       return 'score-cell score-mid';
+  return 'score-cell score-low';
+}
+
+// ════════════════════════════════════
+//  RENDER TABLE
+// ════════════════════════════════════
+function renderTable(){
+  const tbody = document.getElementById('historyTable');
+  const empty = document.getElementById('emptyState');
+  const totalLabel = document.getElementById('totalLabel');
+
+  totalLabel.textContent = filtered.length + ' tryout';
+
+  if(!filtered.length){
+    tbody.innerHTML = '';
+    empty.style.display = 'block';
+    document.getElementById('pagination').innerHTML = '';
+    return;
+  }
+  empty.style.display = 'none';
+
+  const start = (currentPage-1)*perPage;
+  const end   = Math.min(start + perPage, filtered.length);
+  const page  = filtered.slice(start, end);
+
+  tbody.innerHTML = page.map((r, i) => {
+    const idx    = start + i + 1;
+    const pass   = isPass(r);
+    const paket  = getPaketLabel(r);
+    const date   = formatDate(r.date);
+    const time   = formatTime(r.date);
+    return `<tr>
+      <td style="color:var(--muted);font-weight:600">${idx}</td>
+      <td>
+        <div style="font-weight:700;color:var(--text)">${paket}</div>
+        <div style="font-size:.75rem;color:var(--muted)">${time}</div>
+      </td>
+      <td style="color:var(--muted)">${date}</td>
+      <td class="${scoreClass(r.twk,PG.twk)}">${r.twk}<span style="font-size:.7rem;color:var(--muted)">/150</span></td>
+      <td class="${scoreClass(r.tiu,PG.tiu)}">${r.tiu}<span style="font-size:.7rem;color:var(--muted)">/175</span></td>
+      <td class="${scoreClass(r.tkp,PG.tkp)}">${r.tkp}<span style="font-size:.7rem;color:var(--muted)">/225</span></td>
+      <td style="font-weight:800;font-size:1rem;color:${pass?'var(--green)':'var(--red)'}">${r.total}</td>
+      <td><span class="pill ${pass?'pill-pass':'pill-fail'}">${pass?'✅ Lulus':'❌ Belum'}</span></td>
+      <td><a href="results.html" data-ridx="${start+i}" class="btn-detail detail-link">Detail</a></td>
+    </tr>`;
+  }).join('');
+
+  // Attach click handlers safely (avoids HTML-attribute injection)
+  tbody.querySelectorAll('.detail-link').forEach(a => {
+    a.addEventListener('click', () => {
+      const ridx = parseInt(a.dataset.ridx);
+      const r = filtered[ridx];
+      if(r) sessionStorage.setItem('cpns_result', JSON.stringify({
+        twk: r.twk, tiu: r.tiu, tkp: r.tkp, total: r.total
+      }));
+    });
+  });
+
+  renderPagination();
+}
+
+// ════════════════════════════════════
+//  PAGINATION
+// ════════════════════════════════════
+function renderPagination(){
+  const total = filtered.length;
+  const pages = Math.ceil(total / perPage);
+  const pg = document.getElementById('pagination');
+  if(pages <= 1){ pg.innerHTML = ''; return; }
+
+  const start = (currentPage-1)*perPage + 1;
+  const end   = Math.min(currentPage*perPage, total);
+
+  let btns = '';
+  const range = 2;
+  for(let p=1; p<=pages; p++){
+    if(p===1 || p===pages || (p>=currentPage-range && p<=currentPage+range)){
+      btns += `<button class="pg-btn${p===currentPage?' active':''}" onclick="goPage(${p})">${p}</button>`;
+    } else if(p===currentPage-range-1 || p===currentPage+range+1){
+      btns += `<span style="padding:4px 2px;color:var(--muted)">…</span>`;
+    }
+  }
+
+  pg.innerHTML = `
+    <span class="pg-info">Menampilkan ${start}–${end} dari ${total}</span>
+    <div class="pg-btns">
+      <button class="pg-btn" onclick="goPage(${currentPage-1})" ${currentPage===1?'disabled':''}>◀</button>
+      ${btns}
+      <button class="pg-btn" onclick="goPage(${currentPage+1})" ${currentPage===pages?'disabled':''}>▶</button>
+    </div>`;
+}
+
+function goPage(p){
+  const pages = Math.ceil(filtered.length / perPage);
+  if(p<1||p>pages) return;
+  currentPage = p;
+  renderTable();
+  document.querySelector('.card').scrollIntoView({behavior:'smooth', block:'start'});
+}
+
+// ════════════════════════════════════
+//  RENDER CARDS (mobile alt)
+// ════════════════════════════════════
+function renderCards(){
+  const container = document.getElementById('historyCards');
+  if(!filtered.length){ container.innerHTML = '<div class="empty-state"><div class="es-icon">📭</div><h3>Tidak ada data</h3></div>'; return; }
+
+  const slice = filtered.slice(0, currentPage*perPage);
+  container.innerHTML = slice.map((r, i) => {
+    const pass = isPass(r);
+    const paket = getPaketLabel(r);
+    return `<div class="hc">
+      <div class="hc-top">
+        <span class="hc-paket">📄 ${paket}</span>
+        <span class="hc-date">${formatDate(r.date)} ${formatTime(r.date)}</span>
+      </div>
+      <div class="hc-scores">
+        <div class="hc-score">
+          <div class="hs-val ${r.twk>=PG.twk?'score-high':'score-low'}" style="font-size:1.4rem;font-weight:900;">${r.twk}</div>
+          <div class="hs-label">TWK</div>
+          <div class="hs-pg">PG: ${PG.twk}</div>
+        </div>
+        <div class="hc-score">
+          <div class="hs-val ${r.tiu>=PG.tiu?'score-high':'score-low'}" style="font-size:1.4rem;font-weight:900;">${r.tiu}</div>
+          <div class="hs-label">TIU</div>
+          <div class="hs-pg">PG: ${PG.tiu}</div>
+        </div>
+        <div class="hc-score">
+          <div class="hs-val ${r.tkp>=PG.tkp?'score-high':'score-low'}" style="font-size:1.4rem;font-weight:900;">${r.tkp}</div>
+          <div class="hs-label">TKP</div>
+          <div class="hs-pg">PG: ${PG.tkp}</div>
+        </div>
+        <div class="hc-score">
+          <div class="hs-val" style="font-size:1.4rem;font-weight:900;color:${pass?'var(--green)':'var(--red)'};">${r.total}</div>
+          <div class="hs-label">Total</div>
+          <div class="hs-pg">PG: ${PG.total}</div>
+        </div>
+      </div>
+      <div class="hc-foot">
+        <span class="hc-rank">Sesi: ${r.sesi||'—'}</span>
+        <span class="pill ${pass?'pill-pass':'pill-fail'}">${pass?'✅ Lulus':'❌ Belum Lulus'}</span>
+        <a href="results.html" data-cidx="${i}" class="btn-detail card-detail-link">📊 Detail</a>
+      </div>
+    </div>`;
+  }).join('');
+
+  // Safe click handlers for card detail links
+  container.querySelectorAll('.card-detail-link').forEach(a => {
+    a.addEventListener('click', () => {
+      const cidx = parseInt(a.dataset.cidx);
+      const r = slice[cidx];
+      if(r) sessionStorage.setItem('cpns_result', JSON.stringify({
+        twk: r.twk, tiu: r.tiu, tkp: r.tkp, total: r.total
+      }));
+    });
+  });
+}
+
+// ════════════════════════════════════
+//  TREND CHART
+// ════════════════════════════════════
+function renderTrend(){
+  const section = document.getElementById('trendSection');
+  if(allData.length < 2){ section.style.display='none'; return; }
+  section.style.display='block';
+
+  // Sort by date ascending, take last 10
+  const sorted = [...allData].sort((a,b)=>new Date(a.date)-new Date(b.date)).slice(-10);
+  const max = Math.max(...sorted.map(r=>r.total), 1);
+
+  const colors = sorted.map(r => isPass(r) ? '#34d399' : '#f87171');
+  const chart = document.getElementById('trendChart');
+  const labels = document.getElementById('trendLabels');
+
+  chart.innerHTML = sorted.map((r, i) => {
+    const pct = Math.max((r.total / max) * 100, 4);
+    const lbl = formatDate(r.date).replace(/ /g,'<br>');
+    return `<div class="trend-bar" data-val="${r.total}" style="height:${pct}%;background:${colors[i]};border-radius:4px 4px 0 0;position:relative;" title="${r.total}"></div>`;
+  }).join('');
+
+  labels.innerHTML = sorted.map(r =>
+    `<span class="trend-label">${formatDate(r.date).split(' ').slice(0,2).join(' ')}</span>`
+  ).join('');
+}
+
+// ════════════════════════════════════
+//  VIEW TOGGLE
+// ════════════════════════════════════
+function toggleView(){
+  viewMode = viewMode === 'table' ? 'card' : 'table';
+  const tableSection = document.querySelector('.card:first-child');
+  const cardSection  = document.getElementById('cardViewSection');
+  const toggleBtn    = document.getElementById('viewToggleBtn');
+
+  if(viewMode === 'card'){
+    if(tableSection) tableSection.style.display = 'none';
+    cardSection.style.display = 'block';
+    toggleBtn.textContent = '📋 Lihat Tampilan Tabel';
+    renderCards();
+  } else {
+    if(tableSection) tableSection.style.display = 'block';
+    cardSection.style.display = 'none';
+    toggleBtn.textContent = '🗂️ Lihat Tampilan Kartu';
+  }
+}
+
+// ════════════════════════════════════
+//  EXPORT CSV
+// ════════════════════════════════════
+function exportCSV(){
+  if(!allData.length){ alert('Belum ada data untuk diekspor.'); return; }
+  const header = ['No','Paket','Tanggal','Waktu','TWK','TIU','TKP','Total','Status'];
+  const rows = allData.map((r,i) => [
+    i+1,
+    getPaketLabel(r),
+    formatDate(r.date),
+    formatTime(r.date),
+    r.twk, r.tiu, r.tkp, r.total,
+    isPass(r) ? 'Lulus' : 'Belum Lulus'
+  ]);
+  const csv = [header, ...rows].map(row => row.join(',')).join('\n');
+  const blob = new Blob([csv], {type:'text/csv;charset=utf-8;'});
+  const url  = URL.createObjectURL(blob);
+  const a    = document.createElement('a');
+  a.href = url;
+  a.download = 'riwayat_nilai_cpns_' + user.name.replace(/ /g,'_') + '.csv';
+  a.click();
+  URL.revokeObjectURL(url);
+}
+
+// ════════════════════════════════════
+//  INIT
+// ════════════════════════════════════
+(function init(){
+  sortFiltered();
+  renderStats();
+  renderTable();
+  renderTrend();
+})();
+</script>
+</body>
+</html>

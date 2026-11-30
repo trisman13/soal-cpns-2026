@@ -1,0 +1,277 @@
+<!DOCTYPE html>
+<html lang="id" data-theme="light">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Materi SKD — CPNS Master 2026</title>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="supabase-client.js"></script>
+  <script src="auth.js"></script>
+  <style>
+    :root{--navy:#0a1628;--navy2:#1a3a5c;--navy3:#2a5298;--gold:#f0b429;--white:#fff;--bg:#f8fafc;--card:#fff;--text:#1e293b;--muted:#64748b;--border:#e2e8f0;--radius:14px;}
+    [data-theme="dark"]{--bg:#0f172a;--card:#1e293b;--text:#f1f5f9;--muted:#94a3b8;--border:#334155;}
+    *{margin:0;padding:0;box-sizing:border-box;}
+    body{font-family:'Segoe UI',system-ui,sans-serif;background:var(--bg);color:var(--text);transition:background .3s,color .3s;}
+    nav{background:var(--navy);position:sticky;top:0;z-index:100;box-shadow:0 2px 20px rgba(0,0,0,.3);}
+    .nav-inner{max-width:1600px;margin:auto;padding:0 24px;display:flex;align-items:center;justify-content:space-between;height:64px;}
+    .nav-logo{display:flex;align-items:center;gap:10px;text-decoration:none;}
+    .nav-logo .logo-icon{width:36px;height:36px;background:linear-gradient(135deg,var(--gold),#ffe07a);border-radius:8px;display:flex;align-items:center;justify-content:center;font-weight:900;font-size:1.1rem;color:var(--navy);}
+    .nav-logo span{font-size:1.1rem;font-weight:800;color:#fff;letter-spacing:.5px;}
+    .nav-logo span em{color:var(--gold);font-style:normal;}
+    .nav-menu{display:flex;align-items:center;gap:4px;list-style:none;}
+    .nav-menu a{color:rgba(255,255,255,.8);text-decoration:none;padding:8px 14px;border-radius:8px;font-size:.9rem;font-weight:500;transition:background .2s,color .2s;}
+    .nav-menu a:hover,.nav-menu a.active{background:rgba(255,255,255,.1);color:var(--gold);}
+    .nav-actions{display:flex;align-items:center;gap:10px;}
+    .btn-dark-toggle{background:rgba(255,255,255,.08);border:none;color:#fff;width:36px;height:36px;border-radius:8px;cursor:pointer;font-size:1.1rem;display:flex;align-items:center;justify-content:center;}
+    .btn-nav{background:linear-gradient(135deg,var(--gold),#ffe07a);color:var(--navy);border:none;padding:9px 20px;border-radius:8px;font-weight:700;font-size:.88rem;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;}
+    .hamburger{display:none;flex-direction:column;gap:5px;cursor:pointer;padding:6px;}
+    .hamburger span{width:22px;height:2px;background:#fff;border-radius:2px;}
+    .mobile-menu{display:none;background:var(--navy2);padding:12px 24px;flex-direction:column;gap:4px;}
+    .mobile-menu a{color:rgba(255,255,255,.85);text-decoration:none;padding:10px 12px;border-radius:8px;font-size:.95rem;font-weight:500;}
+    .mobile-menu a:hover{background:rgba(255,255,255,.08);color:var(--gold);}
+    .mobile-menu.open{display:flex;}
+    @media(max-width:768px){.nav-menu,.nav-actions .btn-nav{display:none;}.hamburger{display:flex;}}
+    .page-hero{background:linear-gradient(135deg,var(--navy) 0%,var(--navy2) 60%,var(--navy3) 100%);padding:56px 24px 44px;text-align:center;}
+    .page-hero h1{font-size:clamp(1.8rem,4vw,2.6rem);font-weight:900;color:#fff;margin-bottom:10px;}
+    .page-hero h1 em{color:var(--gold);font-style:normal;}
+    .page-hero p{color:rgba(255,255,255,.75);font-size:.97rem;max-width:620px;margin:0 auto 20px;}
+    .hero-chips{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;}
+    .hero-chip{background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.2);color:#fff;padding:5px 14px;border-radius:50px;font-size:.8rem;font-weight:600;}
+    .tab-nav{background:var(--card);border-bottom:2px solid var(--border);position:sticky;top:64px;z-index:90;}
+    .tab-nav-inner{max-width:1600px;margin:auto;padding:0 24px;display:flex;gap:4px;overflow-x:auto;}
+    .tab-btn{padding:15px 24px;background:none;border:none;border-bottom:3px solid transparent;color:var(--muted);font-size:.93rem;font-weight:600;cursor:pointer;white-space:nowrap;transition:.2s;margin-bottom:-2px;}
+    .tab-btn:hover{color:var(--navy);}
+    .tab-btn.active{color:var(--navy);border-bottom-color:var(--gold);}
+    [data-theme="dark"] .tab-btn.active{color:var(--gold);}
+    .materi-wrap{max-width:1600px;margin:0 auto;padding:36px 24px;display:grid;grid-template-columns:270px 1fr;gap:28px;}
+    @media(max-width:900px){.materi-wrap{grid-template-columns:1fr;}}
+    .sidebar{position:sticky;top:122px;height:fit-content;max-height:calc(100vh - 140px);overflow-y:auto;}
+    .sidebar-title{font-size:.74rem;font-weight:700;text-transform:uppercase;letter-spacing:.7px;color:var(--muted);margin-bottom:10px;padding:0 2px;}
+    .sub-nav{background:var(--card);border:1px solid var(--border);border-radius:var(--radius);overflow:hidden;}
+    .sub-nav-item{display:flex;align-items:center;gap:10px;padding:11px 16px;cursor:pointer;border-left:3px solid transparent;transition:.15s;color:var(--text);font-size:.87rem;font-weight:500;}
+    .sub-nav-item:hover{background:var(--bg);color:var(--navy);}
+    .sub-nav-item.active{background:rgba(10,22,40,.05);border-left-color:var(--gold);color:var(--navy);font-weight:700;}
+    [data-theme="dark"] .sub-nav-item.active{background:rgba(240,180,41,.08);}
+    .sub-nav-item .sni-icon{font-size:1rem;min-width:22px;text-align:center;}
+    .sub-nav-sep{height:1px;background:var(--border);}
+    .materi-card{background:var(--card);border:1px solid var(--border);border-radius:var(--radius);padding:30px 32px;margin-bottom:20px;}
+    .materi-card h2{font-size:1.35rem;font-weight:800;color:var(--text);margin-bottom:4px;display:flex;align-items:center;gap:10px;}
+    .mc-sub{font-size:.86rem;color:var(--muted);margin-bottom:18px;padding-bottom:16px;border-bottom:1px solid var(--border);}
+    .materi-card h3{font-size:.97rem;font-weight:700;color:var(--navy);margin:18px 0 8px;}
+    [data-theme="dark"] .materi-card h3{color:var(--gold);}
+    .materi-card p{font-size:.92rem;line-height:1.78;color:var(--text);margin-bottom:10px;}
+    .materi-card ul,.materi-card ol{padding-left:20px;margin-bottom:10px;}
+    .materi-card li{font-size:.92rem;line-height:1.78;color:var(--text);margin-bottom:3px;}
+    .materi-card strong{color:var(--navy);}
+    [data-theme="dark"] .materi-card strong{color:#93c5fd;}
+    .hl{background:linear-gradient(135deg,rgba(240,180,41,.1),rgba(240,180,41,.04));border:1px solid rgba(240,180,41,.35);border-radius:10px;padding:14px 18px;margin:14px 0;font-size:.88rem;line-height:1.65;}
+    .hl strong{color:var(--navy);}
+    [data-theme="dark"] .hl strong{color:var(--gold);}
+    .info{background:rgba(10,22,40,.04);border:1px solid rgba(10,22,40,.12);border-radius:10px;padding:14px 18px;margin:14px 0;font-size:.88rem;line-height:1.65;}
+    [data-theme="dark"] .info{background:rgba(255,255,255,.04);border-color:rgba(255,255,255,.1);}
+    .tbl{width:100%;border-collapse:collapse;margin:12px 0;font-size:.86rem;}
+    .tbl th{background:var(--navy);color:#fff;padding:9px 13px;text-align:left;font-weight:600;}
+    .tbl td{padding:8px 13px;border-bottom:1px solid var(--border);}
+    .tbl tr:hover td{background:var(--bg);}
+    .tag-row{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0;}
+    .tag{padding:3px 10px;border-radius:50px;font-size:.76rem;font-weight:700;}
+    .tag-blue{background:rgba(10,22,40,.08);color:var(--navy);}
+    .tag-gold{background:rgba(240,180,41,.14);color:#92650a;}
+    .tag-green{background:rgba(5,150,105,.1);color:#065f46;}
+    .tag-red{background:rgba(239,68,68,.1);color:#b91c1c;}
+    [data-theme="dark"] .tag-blue{background:rgba(147,197,253,.1);color:#93c5fd;}
+    [data-theme="dark"] .tag-gold{background:rgba(240,180,41,.15);color:var(--gold);}
+    .quiz-section{background:var(--card);border:1px solid var(--border);border-radius:var(--radius);padding:28px 32px;margin-top:4px;}
+    .quiz-hdr{display:flex;align-items:center;justify-content:space-between;margin-bottom:22px;flex-wrap:wrap;gap:10px;}
+    .quiz-hdr h3{font-size:1.05rem;font-weight:800;}
+    .qprog{font-size:.82rem;color:var(--muted);background:var(--bg);padding:5px 13px;border-radius:50px;border:1px solid var(--border);}
+    .quiz-q{margin-bottom:26px;padding-bottom:26px;border-bottom:1px solid var(--border);}
+    .quiz-q:last-of-type{border-bottom:none;}
+    .qnum{font-size:.74rem;font-weight:700;color:var(--gold);text-transform:uppercase;letter-spacing:.6px;margin-bottom:7px;}
+    .qtext{font-size:.93rem;font-weight:600;color:var(--text);line-height:1.6;margin-bottom:12px;}
+    .quiz-opts{display:flex;flex-direction:column;gap:7px;}
+    .qopt{display:flex;align-items:flex-start;gap:10px;padding:10px 15px;border:1.5px solid var(--border);border-radius:9px;cursor:pointer;font-size:.88rem;color:var(--text);transition:.15s;}
+    .qopt:hover{border-color:var(--navy2);background:rgba(10,22,40,.03);}
+    .qopt.sel{border-color:var(--navy2);background:rgba(10,22,40,.05);}
+    .qopt.ok{border-color:#059669;background:rgba(5,150,105,.07);color:#065f46;font-weight:600;}
+    .qopt.ng{border-color:#ef4444;background:rgba(239,68,68,.06);color:#b91c1c;}
+    .olbl{min-width:21px;height:21px;border-radius:6px;background:var(--border);display:flex;align-items:center;justify-content:center;font-size:.72rem;font-weight:700;flex-shrink:0;margin-top:1px;}
+    .qopt.ok .olbl{background:#059669;color:#fff;}
+    .qopt.ng .olbl{background:#ef4444;color:#fff;}
+    .qopt.sel .olbl{background:var(--navy2);color:#fff;}
+    .disc{background:rgba(5,150,105,.07);border:1px solid rgba(5,150,105,.22);border-radius:8px;padding:11px 15px;margin-top:9px;font-size:.86rem;color:#065f46;line-height:1.65;display:none;}
+    [data-theme="dark"] .disc{background:rgba(5,150,105,.1);color:#6ee7b7;}
+    .disc.show{display:block;}
+    .quiz-actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px;}
+    .bq{padding:10px 22px;border-radius:9px;font-weight:700;font-size:.88rem;cursor:pointer;border:none;transition:.15s;}
+    .bq-submit{background:linear-gradient(135deg,var(--navy),var(--navy3));color:#fff;}
+    .bq-submit:hover{opacity:.88;}
+    .bq-reset{background:var(--bg);border:1.5px solid var(--border);color:var(--text);}
+    .bq-reset:hover{border-color:var(--navy);color:var(--navy);}
+    .qresult{background:linear-gradient(135deg,var(--navy),var(--navy2));color:#fff;border-radius:12px;padding:22px;text-align:center;display:none;margin-top:18px;}
+    .qresult.show{display:block;}
+    .qr-score{font-size:2.4rem;font-weight:900;color:var(--gold);}
+    .qr-lbl{font-size:.95rem;margin-top:4px;opacity:.85;}
+    .qr-msg{font-size:.88rem;margin-top:10px;opacity:.72;}
+    @media(max-width:600px){.materi-card,.quiz-section{padding:18px 16px;}}
+  </style>
+</head>
+<body>
+<nav>
+  <div class="nav-inner">
+    <a href="index.html" class="nav-logo">
+      <div class="logo-icon">C</div>
+      <span>CPNS <em>Master</em> 2026</span>
+    </a>
+    <ul class="nav-menu">
+      <li><a href="index.html">Beranda</a></li>
+      <li><a href="index.html#paket">Paket Tryout</a></li>
+      <li><a href="materi.html" class="active">Materi SKD</a></li>
+      <li><a href="history.html">Riwayat Nilai</a></li>
+      <li><a href="profil.html">Profil Saya</a></li>
+    </ul>
+    <div class="nav-actions">
+      <button class="btn-dark-toggle" onclick="toggleDark()">🌙</button>
+      <a href="exam.html" class="btn-nav">🚀 Tryout</a>
+      <div class="hamburger" onclick="toggleMenu()"><span></span><span></span><span></span></div>
+    </div>
+  </div>
+  <div class="mobile-menu" id="mobileMenu">
+    <a href="index.html">🏠 Beranda</a>
+    <a href="index.html#paket">📦 Paket Tryout</a>
+    <a href="materi.html">📚 Materi SKD</a>
+    <a href="history.html">📊 Riwayat Nilai</a>
+    <a href="profil.html">👤 Profil Saya</a>
+    <a href="exam.html" style="color:var(--gold);font-weight:700;">🚀 Mulai Tryout</a>
+  </div>
+</nav>
+<div class="page-hero">
+  <h1>Materi <em>SKD CPNS 2026</em></h1>
+  <p>Rangkuman lengkap seluruh materi SKD — TWK, TIU, dan TKP — dilengkapi tips, rumus, tabel ringkas, dan mini quiz 10 soal per sub-materi sesuai prediksi kisi-kisi BKN 2026.</p>
+  <div class="hero-chips">
+    <span class="hero-chip">📘 TWK — 12 Sub-Materi</span>
+    <span class="hero-chip">🧮 TIU — 10 Sub-Materi</span>
+    <span class="hero-chip">🤝 TKP — 11 Sub-Materi</span>
+    <span class="hero-chip">🧪 330 Soal Quiz</span>
+  </div>
+</div>
+<div class="tab-nav">
+  <div class="tab-nav-inner">
+    <button class="tab-btn active" onclick="switchTab('twk',this)">📘 TWK — Wawasan Kebangsaan</button>
+    <button class="tab-btn" onclick="switchTab('tiu',this)">🧮 TIU — Intelegensia Umum</button>
+    <button class="tab-btn" onclick="switchTab('tkp',this)">🤝 TKP — Karakteristik Pribadi</button>
+  </div>
+</div>
+<div class="materi-wrap">
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar-title" id="sidebarTitle">Sub-Materi TWK</div>
+    <nav class="sub-nav" id="subNav"></nav>
+  </aside>
+  <main id="contentArea"></main>
+</div>
+<footer style="background:var(--navy);color:rgba(255,255,255,.7);padding:28px 24px;text-align:center;font-size:.86rem;">
+  © 2026 <em style="color:var(--gold);font-style:normal;">CPNS Master</em> — Materi disusun sesuai kisi-kisi SKD BKN 2026
+</footer>
+<script src="materi-data.js"></script>
+<script>
+function toggleDark(){const t=document.documentElement,nd=t.getAttribute('data-theme')==='dark'?'light':'dark';t.setAttribute('data-theme',nd);localStorage.setItem('theme',nd);}
+function toggleMenu(){document.getElementById('mobileMenu').classList.toggle('open');}
+(function(){const s=localStorage.getItem('theme');if(s)document.documentElement.setAttribute('data-theme',s);})();
+
+// ── Terapkan override materi dari admin (localStorage 'materi_overrides') ──
+(function applyMateriOverrides(){
+  try {
+    const ov = JSON.parse(localStorage.getItem('materi_overrides') || '{}');
+    ['twk','tiu','tkp'].forEach(cat => {
+      (MATERI_DATA[cat] || []).forEach(sub => {
+        const o = ov[sub.id];
+        if (!o) return;
+        if (o.content !== undefined) sub.content = o.content;
+        if (o.quiz    !== undefined) sub.quiz    = o.quiz;
+      });
+    });
+  } catch(e) {}
+})();
+
+let currentTab='twk',currentSub='';
+const QS={};
+function switchTab(tab,btn){
+  currentTab=tab;
+  document.querySelectorAll('.tab-btn').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+  const names={twk:'TWK',tiu:'TIU',tkp:'TKP'};
+  document.getElementById('sidebarTitle').textContent='Sub-Materi '+names[tab];
+  renderSidebar();
+  const items=MATERI_DATA[tab];
+  if(items&&items.length)selectSub(items[0].id);
+}
+function renderSidebar(){
+  const items=MATERI_DATA[currentTab];
+  document.getElementById('subNav').innerHTML=items.map((item,i)=>`
+    <div class="sub-nav-item" id="sni-${item.id}" onclick="selectSub('${item.id}')">
+      <span class="sni-icon">${item.icon}</span><span>${item.label}</span>
+    </div>${i<items.length-1?'<div class="sub-nav-sep"></div>':''}`).join('');
+}
+function selectSub(id){
+  currentSub=id;
+  document.querySelectorAll('.sub-nav-item').forEach(e=>e.classList.remove('active'));
+  const el=document.getElementById('sni-'+id);
+  if(el)el.classList.add('active');
+  renderContent(id);
+}
+function renderContent(id){
+  const item=MATERI_DATA[currentTab].find(x=>x.id===id);
+  if(!item)return;
+  if(!QS[id])QS[id]={ans:{},submitted:false};
+  const st=QS[id];
+  const qHtml=item.quiz.map((q,qi)=>{
+    const ua=st.ans[qi],sub=st.submitted;
+    const opts=q.opts.map((o,oi)=>{
+      let c='qopt';
+      if(sub){if(oi===q.ans)c+=' ok';else if(oi===ua&&ua!==q.ans)c+=' ng';}
+      else if(oi===ua)c+=' sel';
+      return`<div class="${c}" onclick="${sub?'':'selectOpt(\''+id+'\','+qi+','+oi+')'}"><span class="olbl">${'ABCDE'[oi]}</span><span>${o}</span></div>`;
+    }).join('');
+    const disc=sub?`<div class="disc show">💡 <strong>Pembahasan:</strong> ${q.discuss}</div>`:'<div class="disc"></div>';
+    return`<div class="quiz-q" id="qq-${id}-${qi}"><div class="qnum">Soal ${qi+1}</div><div class="qtext">${q.q}</div><div class="quiz-opts">${opts}</div>${disc}</div>`;
+  }).join('');
+  const answered=Object.keys(st.ans).length,total=item.quiz.length;
+  let resHtml='';
+  if(st.submitted){
+    const c=item.quiz.filter((q,qi)=>st.ans[qi]===q.ans).length,pct=Math.round(c/total*100);
+    const msg=pct>=80?'🎉 Luar biasa! Pemahaman sangat baik.':pct>=60?'👍 Cukup baik, pelajari kembali yang salah.':'📚 Perlu lebih giat belajar materi ini.';
+    resHtml=`<div class="qresult show"><div class="qr-score">${c}/${total}</div><div class="qr-lbl">Jawaban Benar (${pct}%)</div><div class="qr-msg">${msg}</div></div>`;
+  }
+  document.getElementById('contentArea').innerHTML=`
+    <div class="materi-card">${item.content}</div>
+    <div class="quiz-section">
+      <div class="quiz-hdr"><h3>🧪 Mini Quiz — ${item.label}</h3><span class="qprog">${answered}/${total} dijawab</span></div>
+      ${qHtml}${resHtml}
+      <div class="quiz-actions">${!st.submitted
+        ?`<button class="bq bq-submit" onclick="submitQuiz('${id}')">✅ Periksa Jawaban</button>`
+        :`<button class="bq bq-reset" onclick="resetQuiz('${id}')">🔄 Ulangi Quiz</button>`}</div>
+    </div>`;
+}
+function selectOpt(id,qi,oi){
+  if(QS[id].submitted)return;
+  QS[id].ans[qi]=oi;
+  renderContent(id);
+  const el=document.getElementById(`qq-${id}-${qi}`);
+  if(el)el.scrollIntoView({behavior:'smooth',block:'nearest'});
+}
+function submitQuiz(id){
+  const st=QS[id],item=MATERI_DATA[currentTab].find(x=>x.id===id);
+  const un=item.quiz.filter((_,qi)=>st.ans[qi]===undefined).length;
+  if(un>0&&!confirm(`${un} soal belum dijawab. Tetap periksa?`))return;
+  st.submitted=true;renderContent(id);
+  window.scrollTo({top:document.getElementById('contentArea').offsetTop-130,behavior:'smooth'});
+}
+function resetQuiz(id){QS[id]={ans:{},submitted:false};renderContent(id);}
+window.addEventListener('load',()=>{
+  renderSidebar();
+  const items=MATERI_DATA[currentTab];
+  if(items&&items.length)selectSub(items[0].id);
+});
+</script>
+</body>
+</html>

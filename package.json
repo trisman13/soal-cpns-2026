@@ -1,0 +1,11 @@
+{
+  "name": "cpns-master-2026",
+  "version": "1.0.0",
+  "description": "CPNS Master 2026 - Tryout CAT CPNS",
+  "scripts": {
+    "db": "json-server --watch db.json --port 3001 --host 127.0.0.1"
+  },
+  "dependencies": {
+    "json-server": "^0.17.4"
+  }
+}

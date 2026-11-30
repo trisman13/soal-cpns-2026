@@ -1,0 +1,955 @@
+<!DOCTYPE html>
+<html lang="id" data-theme="light">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Hasil Tryout – CPNS Master 2026</title>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="supabase-client.js"></script>
+  <script src="auth.js"></script>
+  <script src="soal-overrides.js"></script>
+  <script src="questions_twk.js"></script>
+  <script src="questions_tiu.js"></script>
+  <script src="questions_tkp.js"></script>
+  <script src="questions.js"></script>
+  <style>
+    :root {
+      --navy:#0a1628; --navy2:#112240; --navy3:#1a3a5c;
+      --gold:#f0b429; --gold2:#e6a817;
+      --white:#ffffff; --bg:#f0f4f8; --card:#ffffff;
+      --text:#1a202c; --muted:#64748b; --border:#e2e8f0;
+      --green:#059669; --yellow:#d97706; --red:#ef4444;
+      --shadow:0 4px 24px rgba(10,22,40,.10);
+      --shadow-lg:0 8px 40px rgba(10,22,40,.16);
+      --radius:16px;
+    }
+    [data-theme="dark"] {
+      --bg:#0a1628; --card:#112240; --text:#e2e8f0;
+      --muted:#94a3b8; --border:#1e3a5f;
+      --shadow:0 4px 24px rgba(0,0,0,.4);
+    }
+    *{margin:0;padding:0;box-sizing:border-box;}
+    body{font-family:'Segoe UI',system-ui,sans-serif;background:var(--bg);color:var(--text);}
+
+    /* ── NAVBAR ── */
+    nav{background:var(--navy);position:sticky;top:0;z-index:100;box-shadow:0 2px 20px rgba(0,0,0,.3);}
+    .nav-inner{max-width:1600px;margin:auto;padding:0 24px;display:flex;align-items:center;justify-content:space-between;height:62px;}
+    .nav-logo{font-size:1.1rem;font-weight:800;color:var(--white);text-decoration:none;}
+    .nav-logo em{color:var(--gold);font-style:normal;}
+    .nav-links{display:flex;gap:4px;list-style:none;}
+    .nav-links a{color:rgba(255,255,255,.75);text-decoration:none;padding:8px 14px;border-radius:8px;font-size:.88rem;font-weight:500;transition:.2s;}
+    .nav-links a:hover{color:var(--gold);background:rgba(255,255,255,.08);}
+    .nav-actions{display:flex;gap:10px;align-items:center;}
+    .btn-dark{background:rgba(255,255,255,.08);border:none;color:var(--white);width:34px;height:34px;border-radius:8px;cursor:pointer;}
+    .btn-gold{background:linear-gradient(135deg,var(--gold),#ffe07a);color:var(--navy);border:none;padding:9px 20px;border-radius:8px;font-weight:700;font-size:.88rem;cursor:pointer;text-decoration:none;}
+
+    /* ── HERO RESULT ── */
+    .result-hero{background:linear-gradient(135deg,var(--navy) 0%,var(--navy2) 60%,var(--navy3) 100%);padding:52px 24px 44px;position:relative;overflow:hidden;}
+    .result-hero::before{content:'';position:absolute;top:-100px;right:-100px;width:400px;height:400px;border-radius:50%;background:radial-gradient(circle,rgba(240,180,41,.12) 0%,transparent 70%);}
+    .rh-inner{max-width:1600px;margin:auto;position:relative;z-index:1;}
+    .rh-top{display:flex;align-items:center;justify-content:space-between;margin-bottom:36px;flex-wrap:wrap;gap:16px;}
+    .rh-profile h1{font-size:1.6rem;font-weight:900;color:var(--white);margin-bottom:4px;}
+    .rh-profile p{color:rgba(255,255,255,.65);font-size:.9rem;}
+    .rh-profile .rh-meta{display:flex;gap:16px;margin-top:10px;flex-wrap:wrap;}
+    .rh-meta span{background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.12);color:rgba(255,255,255,.8);padding:4px 12px;border-radius:50px;font-size:.8rem;}
+    .status-badge{padding:12px 24px;border-radius:12px;font-weight:800;font-size:1.05rem;display:flex;align-items:center;gap:8px;}
+    .status-lulus{background:rgba(5,150,105,.2);border:2px solid #34d399;color:#34d399;}
+    .status-fail{background:rgba(239,68,68,.2);border:2px solid #ef4444;color:#ef4444;}
+
+    /* score cards row */
+    .score-row{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;}
+    .sc{background:rgba(255,255,255,.07);backdrop-filter:blur(12px);border:1px solid rgba(255,255,255,.12);border-radius:14px;padding:22px 20px;text-align:center;}
+    .sc .sc-label{font-size:.75rem;text-transform:uppercase;letter-spacing:.5px;color:rgba(255,255,255,.55);font-weight:600;margin-bottom:8px;}
+    .sc .sc-score{font-size:2.4rem;font-weight:900;line-height:1;}
+    .sc .sc-max{font-size:.8rem;color:rgba(255,255,255,.45);margin-top:4px;}
+    .sc .sc-status{font-size:.78rem;font-weight:700;padding:3px 10px;border-radius:50px;margin-top:8px;display:inline-block;}
+    .sc-pass{background:rgba(52,211,153,.2);color:#34d399;}
+    .sc-fail{background:rgba(248,113,113,.2);color:#f87171;}
+    .sc-total .sc-score{color:var(--gold);}
+    .sc-twk .sc-score{color:#60a5fa;}
+    .sc-tiu .sc-score{color:#a78bfa;}
+    .sc-tkp .sc-score{color:#34d399;}
+
+    /* ── MAIN CONTENT ── */
+    .main{max-width:1600px;margin:0 auto;padding:32px 24px;display:grid;grid-template-columns:1fr 380px;gap:24px;align-items:start;}
+    @media(max-width:1024px){.main{grid-template-columns:1fr;}}
+
+    /* ── CARDS ── */
+    .card{background:var(--card);border:1px solid var(--border);border-radius:var(--radius);overflow:hidden;}
+    .card-header{background:linear-gradient(135deg,var(--navy),var(--navy2));padding:16px 22px;display:flex;align-items:center;justify-content:space-between;}
+    .card-header h2{font-size:1rem;font-weight:800;color:var(--white);}
+    .card-body{padding:24px 22px;}
+
+    /* ── CHARTS SVG ── */
+    .charts-row{display:grid;grid-template-columns:1fr 1fr 1fr;gap:16px;margin-bottom:24px;}
+    .chart-box{background:var(--bg);border:1px solid var(--border);border-radius:12px;padding:16px;text-align:center;}
+    .chart-box h4{font-size:.82rem;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.4px;margin-bottom:12px;}
+    .gauge-wrap{position:relative;display:inline-block;}
+    .gauge-pct{position:absolute;top:50%;left:50%;transform:translate(-50%,-30%);font-size:1.4rem;font-weight:900;color:var(--text);}
+
+    /* Bar chart */
+    .bar-chart{display:flex;flex-direction:column;gap:10px;width:100%;}
+    .bar-row{display:flex;align-items:center;gap:10px;}
+    .bar-name{font-size:.8rem;font-weight:600;color:var(--text);width:36px;text-align:right;}
+    .bar-track{flex:1;height:18px;background:var(--border);border-radius:50px;overflow:hidden;}
+    .bar-fill{height:100%;border-radius:50px;transition:width 1.2s ease;}
+    .bar-val{font-size:.8rem;font-weight:700;color:var(--text);min-width:28px;}
+
+    /* Radar */
+    .radar-labels{font-size:.7rem;fill:var(--muted);}
+
+    /* ── RANKING ── */
+    .filter-row{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:16px;}
+    .filter-select{background:var(--bg);border:1px solid var(--border);border-radius:8px;padding:8px 12px;color:var(--text);font-size:.88rem;cursor:pointer;outline:none;}
+    .tab-filter{display:flex;border:1px solid var(--border);border-radius:9px;overflow:hidden;width:fit-content;}
+    .tf-btn{padding:8px 16px;border:none;background:transparent;cursor:pointer;font-size:.82rem;font-weight:600;color:var(--muted);transition:.2s;}
+    .tf-btn.active{background:var(--navy);color:var(--white);}
+    table{width:100%;border-collapse:collapse;}
+    thead th{background:linear-gradient(135deg,var(--navy),var(--navy2));color:rgba(255,255,255,.85);padding:12px 14px;font-size:.78rem;text-align:left;text-transform:uppercase;letter-spacing:.4px;}
+    tbody tr{border-bottom:1px solid var(--border);transition:background .15s;}
+    tbody tr:hover{background:var(--bg);}
+    tbody td{padding:12px 14px;font-size:.88rem;}
+    .rank-badge{display:inline-flex;align-items:center;justify-content:center;width:28px;height:28px;border-radius:7px;font-weight:800;font-size:.82rem;}
+    .rk1{background:linear-gradient(135deg,#f59e0b,#fbbf24);color:#fff;}
+    .rk2{background:linear-gradient(135deg,#9ca3af,#d1d5db);color:#fff;}
+    .rk3{background:linear-gradient(135deg,#b45309,#d97706);color:#fff;}
+    .rko{background:var(--bg);color:var(--muted);}
+    .you-row{background:rgba(240,180,41,.08)!important;border-left:3px solid var(--gold);}
+    .pill{display:inline-block;padding:3px 8px;border-radius:6px;font-size:.78rem;font-weight:600;}
+    .ph{background:rgba(5,150,105,.1);color:#059669;}
+    .pm{background:rgba(240,180,41,.1);color:#d97706;}
+    .pl{background:rgba(239,68,68,.08);color:#ef4444;}
+
+    /* ── PEMBAHASAN ── */
+    .review-list{display:flex;flex-direction:column;gap:12px;}
+    .review-item{border:1px solid var(--border);border-radius:12px;overflow:hidden;transition:.2s;}
+    .review-item.correct{border-color:rgba(5,150,105,.3);}
+    .review-item.wrong{border-color:rgba(239,68,68,.3);}
+    .ri-header{padding:12px 16px;display:flex;align-items:center;gap:12px;cursor:pointer;background:var(--bg);}
+    .ri-num{font-weight:800;font-size:.88rem;color:var(--text);}
+    .ri-status{font-size:.78rem;font-weight:700;padding:3px 9px;border-radius:6px;}
+    .ris-ok{background:rgba(5,150,105,.12);color:#059669;}
+    .ris-wrong{background:rgba(239,68,68,.1);color:#ef4444;}
+    .ri-q{flex:1;font-size:.85rem;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+    .ri-toggle{font-size:.8rem;color:var(--muted);}
+    .ri-body{padding:14px 16px;border-top:1px solid var(--border);display:none;}
+    .ri-body.open{display:block;}
+    .ri-answer-row{display:flex;gap:12px;margin-bottom:10px;flex-wrap:wrap;}
+    .ri-ans{padding:7px 12px;border-radius:8px;font-size:.84rem;font-weight:600;}
+    .ri-ans.yours{background:rgba(239,68,68,.1);color:#ef4444;}
+    .ri-ans.yours.correct-ans{background:rgba(5,150,105,.1);color:#059669;}
+    .ri-ans.correct-ans{background:rgba(5,150,105,.1);color:#059669;}
+    .ri-discussion{font-size:.87rem;line-height:1.65;color:var(--muted);border-left:3px solid var(--gold);padding-left:12px;}
+    .ri-ref{font-size:.78rem;color:var(--muted);margin-top:8px;}
+
+    /* ── ANALYSIS ── */
+    .analysis-cols{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:20px;}
+    .ana-card{border-radius:12px;padding:16px;}
+    .ana-card.strength{background:rgba(5,150,105,.07);border:1px solid rgba(5,150,105,.2);}
+    .ana-card.weakness{background:rgba(239,68,68,.06);border:1px solid rgba(239,68,68,.18);}
+    .ana-card h4{font-size:.88rem;font-weight:700;margin-bottom:12px;}
+    .ana-card h4.ok{color:#059669;}
+    .ana-card h4.bad{color:#ef4444;}
+    .ana-tag{display:inline-block;padding:5px 11px;border-radius:7px;font-size:.8rem;font-weight:600;margin:3px;}
+    .at-ok{background:rgba(5,150,105,.12);color:#059669;}
+    .at-bad{background:rgba(239,68,68,.1);color:#ef4444;}
+    .rec-list{list-style:none;display:flex;flex-direction:column;gap:9px;}
+    .rec-item{display:flex;align-items:center;gap:10px;padding:10px 14px;background:var(--bg);border-radius:9px;border:1px solid var(--border);}
+    .rec-icon{font-size:1.1rem;}
+    .rec-text{font-size:.87rem;line-height:1.4;}
+    .rec-text strong{display:block;color:var(--text);font-weight:700;}
+    .rec-text span{color:var(--muted);font-size:.82rem;}
+
+    /* ── SIDEBAR ── */
+    .sidebar{display:flex;flex-direction:column;gap:16px;position:sticky;top:82px;}
+    .action-btns{display:flex;flex-direction:column;gap:10px;}
+    .btn-full{width:100%;padding:13px;border-radius:10px;border:none;cursor:pointer;font-weight:700;font-size:.9rem;transition:transform .15s,box-shadow .15s;text-decoration:none;display:block;text-align:center;}
+    .btn-full:hover{transform:translateY(-1px);}
+    .btn-gold-full{background:linear-gradient(135deg,var(--gold),#ffe07a);color:var(--navy);}
+    .btn-navy-full{background:linear-gradient(135deg,var(--navy),var(--navy3));color:var(--white);}
+    .btn-outline-full{background:transparent;border:2px solid var(--border)!important;color:var(--text);}
+
+    /* section separator */
+    .section-gap{height:0;}
+    @media(max-width:640px){
+      .score-row{grid-template-columns:repeat(2,1fr);}
+      .charts-row{grid-template-columns:1fr;}
+      .analysis-cols{grid-template-columns:1fr;}
+    }
+  </style>
+</head>
+<body>
+
+<!-- NAV -->
+<nav>
+  <div class="nav-inner">
+    <a href="index.html" class="nav-logo">CPNS <em>Master</em> 2026</a>
+    <ul class="nav-links">
+      <li><a href="index.html">Beranda</a></li>
+      <li><a href="index.html#paket">Paket Tryout</a></li>
+      <li><a href="ranking.html">Ranking Nasional</a></li>
+      <li><a href="materi.html">Materi SKD</a></li>
+      <li><a href="history.html">Riwayat Nilai</a></li>
+      <li><a href="profil.html">Profil Saya</a></li>
+    </ul>
+    <div class="nav-actions">
+      <button class="btn-dark" onclick="toggleDark()">🌙</button>
+      <a href="exam.html" class="btn-gold">🚀 Tryout Lagi</a>
+      <div id="navUserSlot"></div>
+    </div>
+  </div>
+</nav>
+
+<!-- HERO RESULT -->
+<section class="result-hero" id="topResult">
+  <div class="rh-inner">
+    <div class="rh-top">
+      <div class="rh-profile">
+        <h1>📋 Hasil Tryout SKD CPNS 2026</h1>
+        <p>Rekap nilai dan analisis performa ujian Anda</p>
+        <div class="rh-meta">
+          <span>👤 <span id="metaName">—</span></span>
+          <span>🏢 <span id="metaInstansi">—</span></span>
+          <span>📅 <span id="tanggalUjian"></span></span>
+          <span>🕐 Durasi: 100 Menit</span>
+        </div>
+      </div>
+      <div class="status-badge" id="overallStatus">⏳ Menghitung...</div>
+    </div>
+    <div class="score-row">
+      <div class="sc sc-twk">
+        <div class="sc-label">TWK</div>
+        <div class="sc-score" id="scoreTWK">—</div>
+        <div class="sc-max">/ 150 poin</div>
+        <div class="sc-status" id="stTWK">—</div>
+      </div>
+      <div class="sc sc-tiu">
+        <div class="sc-label">TIU</div>
+        <div class="sc-score" id="scoreTIU">—</div>
+        <div class="sc-max">/ 175 poin</div>
+        <div class="sc-status" id="stTIU">—</div>
+      </div>
+      <div class="sc sc-tkp">
+        <div class="sc-label">TKP</div>
+        <div class="sc-score" id="scoreTKP">—</div>
+        <div class="sc-max">/ 225 poin</div>
+        <div class="sc-status" id="stTKP">—</div>
+      </div>
+      <div class="sc sc-total">
+        <div class="sc-label">Total Nilai</div>
+        <div class="sc-score" id="scoreTotal">—</div>
+        <div class="sc-max">/ 550 poin</div>
+        <div class="sc-status" id="stTotal" style="background:rgba(240,180,41,.2);color:var(--gold)">SKD 2026</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- MAIN -->
+<div class="main">
+  <!-- LEFT COLUMN -->
+  <div style="display:flex;flex-direction:column;gap:20px;">
+
+    <!-- CHARTS -->
+    <div class="card">
+      <div class="card-header"><h2>📊 Visualisasi Nilai</h2></div>
+      <div class="card-body">
+        <div class="charts-row">
+          <!-- Gauge -->
+          <div class="chart-box">
+            <h4>Persentase Total</h4>
+            <div class="gauge-wrap">
+              <svg width="140" height="90" viewBox="0 0 140 90">
+                <path d="M15,80 A55,55 0 0,1 125,80" fill="none" stroke="var(--border)" stroke-width="12" stroke-linecap="round"/>
+                <path id="gaugeFill" d="M15,80 A55,55 0 0,1 125,80" fill="none" stroke="url(#gGrad)" stroke-width="12" stroke-linecap="round" stroke-dasharray="173" stroke-dashoffset="173" style="transition:stroke-dashoffset 1.4s ease"/>
+                <defs><linearGradient id="gGrad" x1="0%" y1="0%" x2="100%" y2="0%"><stop offset="0%" stop-color="#f0b429"/><stop offset="100%" stop-color="#34d399"/></linearGradient></defs>
+              </svg>
+              <div class="gauge-pct" id="gaugePct">0%</div>
+            </div>
+          </div>
+          <!-- Bar -->
+          <div class="chart-box">
+            <h4>Perbandingan per Subtes</h4>
+            <div class="bar-chart">
+              <div class="bar-row"><span class="bar-name">TWK</span><div class="bar-track"><div class="bar-fill" id="bTWK" style="width:0%;background:linear-gradient(90deg,#60a5fa,#3b82f6)"></div></div><span class="bar-val" id="bvTWK">0</span></div>
+              <div class="bar-row"><span class="bar-name">TIU</span><div class="bar-track"><div class="bar-fill" id="bTIU" style="width:0%;background:linear-gradient(90deg,#a78bfa,#8b5cf6)"></div></div><span class="bar-val" id="bvTIU">0</span></div>
+              <div class="bar-row"><span class="bar-name">TKP</span><div class="bar-track"><div class="bar-fill" id="bTKP" style="width:0%;background:linear-gradient(90deg,#34d399,#059669)"></div></div><span class="bar-val" id="bvTKP">0</span></div>
+              <div class="bar-row"><span class="bar-name" style="color:var(--gold)">PG</span><div class="bar-track"><div class="bar-fill" style="width:100%;background:rgba(240,180,41,.35)"></div></div><span class="bar-val" style="color:var(--gold)">288</span></div>
+            </div>
+          </div>
+          <!-- Radar -->
+          <div class="chart-box">
+            <h4>Radar Kompetensi</h4>
+            <svg width="140" height="130" viewBox="-70 -65 140 130" id="radarSVG">
+              <polygon id="radarBg" points="" fill="rgba(10,22,40,.05)" stroke="var(--border)" stroke-width="1"/>
+              <polygon id="radarScore" points="" fill="rgba(240,180,41,.25)" stroke="var(--gold)" stroke-width="2"/>
+              <text x="0" y="-52" text-anchor="middle" class="radar-labels" fill="var(--muted)" font-size="9">TWK</text>
+              <text x="52" y="28" text-anchor="start" class="radar-labels" fill="var(--muted)" font-size="9">TIU</text>
+              <text x="-52" y="28" text-anchor="end" class="radar-labels" fill="var(--muted)" font-size="9">TKP</text>
+            </svg>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- RANKING NASIONAL -->
+    <div class="card" id="ranking">
+      <div class="card-header">
+        <h2>🏆 Ranking Nasional</h2>
+        <span style="font-size:.8rem;color:rgba(255,255,255,.65)">Update real-time</span>
+      </div>
+      <div class="card-body">
+        <div class="filter-row">
+          <div class="tab-filter">
+            <button class="tf-btn active" onclick="filterRank('nasional',this)">Nasional Top 10</button>
+            <button class="tf-btn" onclick="filterRank('provinsi',this)">Top 5 Provinsi</button>
+          </div>
+          <select class="filter-select" id="filterKota" onchange="applyFilter()">
+            <option value="">Semua Kota/Provinsi</option>
+          </select>
+        </div>
+        <div style="overflow-x:auto;border-radius:10px;">
+          <table>
+            <thead><tr>
+              <th>Rank</th><th>Nama Peserta</th><th>Kota</th>
+              <th>TWK</th><th>TIU</th><th>TKP</th><th>Total</th>
+            </tr></thead>
+            <tbody id="rankTable"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- PEMBAHASAN -->
+    <div class="card" id="pembahasan">
+      <div class="card-header">
+        <h2>📖 Pembahasan Soal</h2>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;">
+          <button id="rbAll" onclick="filterReview('all')" style="background:rgba(255,255,255,.18);border:1.5px solid rgba(255,255,255,.3);color:var(--white);padding:5px 12px;border-radius:7px;cursor:pointer;font-size:.78rem;font-weight:700">Semua</button>
+          <button id="rbCorrect" onclick="filterReview('correct')" style="background:rgba(52,211,153,.2);border:1.5px solid rgba(52,211,153,.4);color:#34d399;padding:5px 12px;border-radius:7px;cursor:pointer;font-size:.78rem;font-weight:700">✅ Benar</button>
+          <button id="rbWrong" onclick="filterReview('wrong')" style="background:rgba(239,68,68,.2);border:1.5px solid rgba(239,68,68,.35);color:#f87171;padding:5px 12px;border-radius:7px;cursor:pointer;font-size:.78rem;font-weight:700">❌ Salah</button>
+        </div>
+      </div>
+      <div class="card-body">
+        <div class="review-list" id="reviewList"></div>
+      </div>
+    </div>
+
+    <!-- ANALISIS -->
+    <div class="card" id="analisis">
+      <div class="card-header"><h2>🧠 Analisis Performa Anda</h2></div>
+      <div class="card-body">
+        <div class="analysis-cols">
+          <div class="ana-card strength">
+            <h4 class="ok">✅ Kekuatan Anda</h4>
+            <div id="strengthTags"></div>
+          </div>
+          <div class="ana-card weakness">
+            <h4 class="bad">⚠️ Perlu Ditingkatkan</h4>
+            <div id="weaknessTags"></div>
+          </div>
+        </div>
+        <h3 style="font-size:.92rem;font-weight:700;margin-bottom:14px;color:var(--text)">📚 Rekomendasi Belajar</h3>
+        <ul class="rec-list" id="recList"></ul>
+      </div>
+    </div>
+
+  </div><!-- /left col -->
+
+  <!-- SIDEBAR -->
+  <div class="sidebar">
+    <div class="card">
+      <div class="card-header"><h2>⚡ Aksi Cepat</h2></div>
+      <div class="card-body action-btns">
+        <a href="exam.html" class="btn-full btn-gold-full">🚀 Tryout Ulang</a>
+        <button onclick="showWrong()" class="btn-full btn-outline-full">❌ Review Kesalahan Saya</button>
+        <a href="index.html" class="btn-full btn-outline-full" style="border:2px solid var(--border);">🏠 Kembali ke Beranda</a>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-header"><h2>📌 Ringkasan Nilai</h2></div>
+      <div class="card-body">
+        <div style="display:flex;flex-direction:column;gap:10px;" id="summaryRows"></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-header"><h2>📈 Tips Peningkatan</h2></div>
+      <div class="card-body">
+        <div style="display:flex;flex-direction:column;gap:10px;" id="tipsList"></div>
+      </div>
+    </div>
+  </div>
+
+</div><!-- /main -->
+
+<script>
+// ════════════════════════════════════
+//  DARK MODE
+// ════════════════════════════════════
+function toggleDark(){
+  const h=document.documentElement;
+  const dark=h.getAttribute('data-theme')==='dark';
+  h.setAttribute('data-theme',dark?'light':'dark');
+  document.querySelector('.btn-dark').textContent=dark?'🌙':'☀️';
+}
+
+// ════════════════════════════════════
+//  LOAD RESULTS
+// ════════════════════════════════════
+let stored = null;
+try{ stored = JSON.parse(sessionStorage.getItem('cpns_result')); } catch(e){}
+
+// ── Pastikan soal dalam result selalu sinkron dengan override admin terbaru ──
+// Jika result.questions ada: re-apply override (teks/opsi/jawaban/pembahasan)
+// Jika result.questions kosong tapi paketId ada: rebuild dari bank dinamis
+(function syncResultQuestions() {
+  if (!stored) return;
+
+  const paketId = stored.paketId || 0;
+
+  // Kasus 1: soal sudah tersimpan → re-apply override admin terbaru
+  if (stored.questions && stored.questions.length > 0) {
+    applyOverridesToBank(stored.questions);
+    return;
+  }
+
+  // Kasus 2: soal tidak tersimpan tapi bank dinamis tersedia → rebuild
+  if (paketId >= 1 && paketId <= 50 &&
+      typeof getQuestionsForSesi === 'function' &&
+      typeof BANK_TWK !== 'undefined') {
+    const sel = getQuestionsForSesi(paketId);
+    const qs  = [...sel.twk, ...sel.tiu, ...sel.tkp];
+    applyOverridesToBank(qs);
+    stored.questions = qs;
+  }
+})();
+
+const result = stored || { twk:0, tiu:0, tkp:0, total:0 };
+
+// Passing grades
+const PG = { twk:65, tiu:80, tkp:143, total:288 };
+
+function passStatus(score,pg){ return score>=pg; }
+
+window.addEventListener('DOMContentLoaded',()=>{
+  // Auth guard
+  const user = requireAuth();
+  if (!user) return;
+
+  // Inject user nav
+  injectUserNav();
+
+  // Fill profile from user session
+  document.getElementById('metaName').textContent = user.name || '—';
+  document.getElementById('metaInstansi').textContent = user.instansi || 'Belum diisi';
+
+  // Date
+  document.getElementById('tanggalUjian').textContent = new Date().toLocaleDateString('id-ID',{weekday:'long',year:'numeric',month:'long',day:'numeric'});
+
+  // Scores
+  setTimeout(()=>{
+    animNum('scoreTWK', result.twk);
+    animNum('scoreTIU', result.tiu);
+    animNum('scoreTKP', result.tkp);
+    animNum('scoreTotal', result.total);
+
+    const twkPass = passStatus(result.twk,PG.twk);
+    const tiuPass = passStatus(result.tiu,PG.tiu);
+    const tkpPass = passStatus(result.tkp,PG.tkp);
+    const allPass = twkPass&&tiuPass&&tkpPass;
+
+    setStatus('stTWK',twkPass,'sc-pass','sc-fail');
+    setStatus('stTIU',tiuPass,'sc-pass','sc-fail');
+    setStatus('stTKP',tkpPass,'sc-pass','sc-fail');
+
+    const ob = document.getElementById('overallStatus');
+    if(allPass){
+      ob.className='status-badge status-lulus'; ob.textContent='✅ LULUS PASSING GRADE';
+    } else {
+      ob.className='status-badge status-fail'; ob.textContent='❌ BELUM LULUS PASSING GRADE';
+    }
+
+    // Charts
+    setTimeout(()=>{
+      // Gauge
+      const pct = Math.round(result.total/550*100);
+      document.getElementById('gaugePct').textContent=pct+'%';
+      const fill=document.getElementById('gaugeFill');
+      fill.style.strokeDashoffset=(173-(173*pct/100));
+
+      // Bar
+      setBar('bTWK','bvTWK',result.twk,150);
+      setBar('bTIU','bvTIU',result.tiu,175);
+      setBar('bTKP','bvTKP',result.tkp,225);
+
+      // Radar
+      buildRadar(result.twk/150, result.tiu/175, result.tkp/225);
+    },200);
+
+    // Summary sidebar
+    buildSummary(twkPass,tiuPass,tkpPass);
+    buildTips(twkPass,tiuPass,tkpPass);
+    buildAnalysis(twkPass,tiuPass,tkpPass);
+    buildRanking();
+    buildReview();
+  },300);
+});
+
+function setStatus(id,pass,okClass,failClass){
+  const el=document.getElementById(id);
+  el.className='sc-status '+(pass?okClass:failClass);
+  el.textContent=pass?'✅ Lulus':'❌ Belum Lulus';
+}
+
+function animNum(id,target,dur=900){
+  const el=document.getElementById(id);
+  let v=0;const step=target/(dur/16);
+  const t=setInterval(()=>{v+=step;if(v>=target){el.textContent=target;clearInterval(t);}else el.textContent=Math.floor(v);},16);
+}
+
+function setBar(barId,valId,score,max){
+  const pct=Math.round(score/max*100);
+  document.getElementById(barId).style.width=pct+'%';
+  document.getElementById(valId).textContent=score;
+}
+
+function buildRadar(r1,r2,r3){
+  const R=50, cx=0, cy=0;
+  const angles=[-90, 30, 150]; // top, bottom-right, bottom-left
+  const bgPts = angles.map(a=>{
+    const rad=a*Math.PI/180;
+    return `${cx+R*Math.cos(rad)},${cy+R*Math.sin(rad)}`;
+  }).join(' ');
+  document.getElementById('radarBg').setAttribute('points',bgPts);
+  const vals=[r1,r2,r3];
+  const scorePts = angles.map((a,i)=>{
+    const rad=a*Math.PI/180;
+    return `${cx+R*vals[i]*Math.cos(rad)},${cy+R*vals[i]*Math.sin(rad)}`;
+  }).join(' ');
+  document.getElementById('radarScore').setAttribute('points',scorePts);
+}
+
+// ════════════════════════════════════
+//  RANKING
+// ════════════════════════════════════
+//  RANKING — real data from localStorage
+// ════════════════════════════════════
+let rankMode = 'nasional';
+
+function getRealLeaderboard(){
+  // Deduplicate: best total per unique name
+  try {
+    const all = JSON.parse(localStorage.getItem('cpns_sesi_results') || '[]');
+    const map = new Map();
+    all.forEach(r => {
+      if(!map.has(r.name) || r.total > map.get(r.name).total) map.set(r.name, r);
+    });
+    return [...map.values()].sort((a,b) => b.total - a.total);
+  } catch(e){ return []; }
+}
+
+function populateKotaFilter(data){
+  const sel = document.getElementById('filterKota');
+  const cur = sel.value;
+  const cities = [...new Set(data.map(r=>r.kota).filter(Boolean).sort())];
+  sel.innerHTML = '<option value="">Semua Kota/Provinsi</option>' +
+    cities.map(c=>`<option${c===cur?' selected':''}>${c}</option>`).join('');
+}
+
+function filterRank(mode, btn){
+  rankMode = mode;
+  document.querySelectorAll('.tf-btn').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+  buildRanking();
+}
+
+function applyFilter(){ buildRanking(); }
+
+function buildRanking(){
+  const kota = document.getElementById('filterKota').value;
+  let data = getRealLeaderboard();
+  if(kota) data = data.filter(r => r.kota === kota);
+
+  // Also inject current user's result if not already in list
+  const user = getUser();
+  const myResult = { twk: result.twk, tiu: result.tiu, tkp: result.tkp, total: result.total,
+                     name: user ? user.name : 'Anda', kota: user ? (user.provinsi||'—') : '—' };
+  const alreadyIn = data.find(r => user && r.name === user.name);
+
+  // Build combined list (insert current result if not in localStorage yet)
+  let combined = [...data];
+  if(!alreadyIn){
+    combined.push(myResult);
+    combined.sort((a,b) => b.total - a.total);
+  }
+
+  const limit = rankMode === 'provinsi' ? 5 : 10;
+  const tb = document.getElementById('rankTable');
+
+  if(!combined.length){
+    tb.innerHTML = `<tr><td colspan="7" style="text-align:center;padding:48px 20px;">
+      <div style="font-size:2rem;margin-bottom:10px;">🏁</div>
+      <div style="font-weight:700;color:var(--text);margin-bottom:6px;">Belum ada data ranking</div>
+      <div style="font-size:.85rem;color:var(--muted);">Ajak teman-teman untuk ikut tryout!</div>
+    </td></tr>`;
+    return;
+  }
+
+  tb.innerHTML = '';
+  combined.slice(0, limit).forEach((p, i) => {
+    const isYou = user ? p.name === user.name : false;
+    const bc  = i===0?'rk1':i===1?'rk2':i===2?'rk3':'rko';
+    const pc  = s => s>=130?'ph':s>=100?'pm':'pl';
+    tb.innerHTML += `<tr class="${isYou?'you-row':''}">
+      <td><span class="rank-badge ${bc}">${i+1}</span></td>
+      <td><strong>${p.name}</strong>${isYou?' <span style="color:var(--gold);font-size:.75rem;font-weight:700">(Anda)</span>':''}</td>
+      <td style="color:var(--muted)">${p.kota||'—'}</td>
+      <td><span class="pill ${pc(p.twk)}">${p.twk}</span></td>
+      <td><span class="pill ${pc(p.tiu)}">${p.tiu}</span></td>
+      <td><span class="pill ${pc(p.tkp)}">${p.tkp}</span></td>
+      <td><strong style="color:var(--gold)">${p.total}</strong></td>
+    </tr>`;
+  });
+
+  populateKotaFilter(getRealLeaderboard());
+}
+
+// ════════════════════════════════════
+//  PEMBAHASAN
+// ════════════════════════════════════
+const LETTERS = ['A','B','C','D','E'];
+
+// DISCUSS_MAP: fallback untuk soal lama yang belum punya field discuss
+const DISCUSS_MAP = {
+  1:'Pancasila sebagai dasar negara berarti ia merupakan norma dasar (Grundnorm) yang menjadi sumber dari segala sumber hukum di Indonesia. Semua peraturan perundang-undangan harus bersumber dan tidak boleh bertentangan dengan Pancasila.',
+  2:'Rumusan Pancasila yang sah dan resmi adalah yang tercantum dalam Pembukaan UUD NRI 1945 alinea keempat, bukan dalam pidato 1 Juni 1945 maupun Piagam Jakarta.',
+  3:'Hubungan hierarkis-piramidal berarti sila pertama menjadi landasan dan mendasari sila-sila berikutnya. Sila ke-2 s.d. ke-5 merupakan penjabaran dari sila ke-1.',
+  4:'Pengamalan sila ke-2 Pancasila diwujudkan dengan mengakui persamaan derajat, hak, dan kewajiban sesama manusia tanpa membedakan suku, agama, ras, atau golongan.',
+  5:'Gotong royong mencerminkan nilai persatuan (sila ke-3) sekaligus nilai keadilan sosial (sila ke-5) karena dilakukan bersama demi kepentingan bersama.',
+  6:'Pada sidang BPUPKI tanggal 1 Juni 1945, Ir. Soekarno mengusulkan nama "Pancasila" untuk kelima dasar negara. Muhammad Yamin dan Soepomo mengusulkan sebelumnya namun tidak menggunakan nama Pancasila.',
+  7:'Sila "Keadilan Sosial bagi Seluruh Rakyat Indonesia" mengandung nilai mewujudkan masyarakat yang makmur secara merata dan berkeadilan, bukan kepentingan individu di atas kolektif.',
+  8:'Pancasila sebagai Weltanschauung (pandangan hidup bangsa) berarti menjadi pedoman dan petunjuk dalam kehidupan sehari-hari seluruh bangsa Indonesia, bukan hanya aparatur negara.',
+  9:'Pasal 28H ayat (1) UUD 1945: setiap orang berhak memperoleh pelayanan kesehatan. Jangan tertukar dengan Pasal 31 (pendidikan) atau Pasal 34 (fakir miskin).',
+  10:'UUD 1945 Pasal 7: Presiden dan Wakil Presiden memegang jabatan selama 5 tahun dan dapat dipilih kembali hanya untuk satu kali masa jabatan.',
+  11:'Sesuai UUD 1945 Pasal 24C, MK berwenang menguji undang-undang terhadap UUD. MK tidak menguji Perda terhadap UU (itu wewenang MA).',
+  12:'Hak interpelasi adalah hak DPR meminta keterangan kepada pemerintah. Berbeda dengan hak angket (penyelidikan) dan hak menyatakan pendapat.',
+  13:'Pasal 33 ayat (4) UUD 1945 mengatur prinsip perekonomian nasional: kebersamaan, efisiensi berkeadilan, berkelanjutan, berwawasan lingkungan, dan kemandirian.',
+  14:'Kekuasaan kehakiman dilakukan oleh Mahkamah Agung dan Mahkamah Konstitusi, keduanya bersama-sama berdasarkan UUD 1945 Pasal 24.',
+  15:'Menurut UUD 1945 Pasal 26 ayat (3), kewarganegaraan Indonesia diatur dengan Undang-Undang.',
+  16:'Amandemen UUD 1945 keempat disahkan pada Sidang Tahunan MPR tanggal 10 Agustus 2002.',
+  17:'"Bhinneka Tunggal Ika" berarti "Berbeda-beda tetapi tetap satu juga." Semboyan ini menegaskan persatuan dalam keragaman suku, bahasa, agama, dan budaya.',
+  18:'Prinsip Bhinneka Tunggal Ika mengandung nilai toleransi, inklusivitas, dan menghargai perbedaan, bukan uniformitas atau penyeragaman budaya.',
+  19:'Kitab Sutasoma ditulis oleh Mpu Tantular pada masa kerajaan Majapahit abad ke-14.',
+  20:'Mendiskriminasi kelompok tertentu berdasarkan suku adalah sikap yang bertentangan dengan semangat Bhinneka Tunggal Ika dan nilai Pancasila.',
+  21:'Ibukota baru Indonesia resmi bernama "Nusantara", ditetapkan melalui UU No. 3 Tahun 2022, berlokasi di Kalimantan Timur.',
+  22:'Luas wilayah Indonesia dari barat (Sabang) ke timur (Merauke) sekitar 5.100 km.',
+  23:'Indonesia berbatasan darat langsung dengan Malaysia, Papua Nugini, dan Timor Leste. Australia adalah negara tetangga namun hanya berbatasan laut.',
+  24:'Jawaban B, C, dan D semuanya benar — UU No. 12 Tahun 2011 yang terakhir diubah dengan UU No. 15 Tahun 2019 dan UU No. 13 Tahun 2022 mengatur pembentukan peraturan perundang-undangan.',
+  25:'Lima nilai bela negara (UU No. 23 Tahun 2019): Cinta Tanah Air, Sadar Berbangsa & Bernegara, Setia pada Pancasila, Rela Berkorban, dan Kemampuan Awal Bela Negara.',
+  26:'Ancaman non-militer terhadap NKRI antara lain radikalisme, terorisme, dan proxy war yang menggunakan pihak ketiga untuk melemahkan negara dari dalam.',
+  27:'Menggunakan produk dalam negeri merupakan wujud bela negara di bidang ekonomi karena mendukung kemandirian ekonomi nasional.',
+  28:'Wawasan Nusantara menegaskan bahwa wilayah laut, darat, dan udara Indonesia merupakan satu kesatuan yang utuh dan tidak terpisahkan.',
+  29:'ASN harus bersikap netral dalam politik, profesional, dan melayani semua warga tanpa diskriminasi sebagai wujud menjaga keutuhan NKRI.',
+  30:'Proklamasi kemerdekaan Indonesia pada 17 Agustus 1945 dibacakan di Jalan Pegangsaan Timur No. 56 Jakarta (kini Jalan Proklamasi).',
+  31:'"Ambigu" berarti bermakna ganda atau tidak jelas. Sinonimnya adalah "mendua/bermakna ganda". Antonimnya adalah "jelas" atau "pasti".',
+  32:'"Rekonsiliasi" berarti pemulihan hubungan yang renggang atau perdamaian kembali antara pihak-pihak yang berselisih.',
+  33:'"Efisien" berarti hemat dan tepat guna — menghasilkan output maksimal dengan input minimal. Antonimnya adalah "boros".',
+  34:'"Progresif" berarti maju atau berkembang ke arah yang lebih baik. Antonimnya adalah "stagnan" atau "mandek".',
+  35:'"Konkret" berarti nyata, dapat dilihat, atau berwujud. Antonimnya adalah "abstrak" yang tidak berwujud.',
+  36:'"Introvert" berarti tertutup, cenderung ke dalam diri. Antonimnya adalah "ekstrovert" yang terbuka dan suka bergaul.',
+  37:'DOKTER melayani PASIEN, analogi yang sama adalah GURU melayani MURID. Hubungan keduanya adalah profesional–penerima layanan.',
+  38:'LAPAR diatasi dengan MAKAN, analogi yang sama HAUS diatasi dengan MINUM. Ini hubungan masalah–solusi.',
+  39:'KUCING bersuara MEONG, ANJING bersuara GUK-GUK. Ini hubungan hewan–suara khasnya.',
+  40:'5x−3=2x+12 → 3x=15 → x=5. Verifikasi: 5(5)−3=22, 2(5)+12=22. ✓',
+  41:'Rumus waktu gabungan dua keran: t = (t1×t2)/(t1+t2) = (12×18)/(12+18) = 216/30 = 7,2 menit.',
+  42:'Diskon 25%: Rp80.000×75%=Rp60.000. Naik 10%: Rp60.000×110%=Rp66.000.',
+  43:'Kecepatan awal=240/3=80 km/jam. Kecepatan baru=100 km/jam. Waktu=240/100=2,4 jam=2 jam 24 menit.',
+  44:'Total nilai 8 siswa: 8×75=600. Ditambah 85+90=175. Total=775. Rata-rata baru=775/10=77,5.',
+  45:'Pola selisih: +3,+5,+7,+9 (ganjil berurutan). Selisih berikutnya +11, maka 27+11=38.',
+  46:'Deret geometri rasio 3: 2×3=6, 6×3=18, 18×3=54, 54×3=162, 162×3=486.',
+  47:'Pola selisih: −5,−10,−15,−20 (bertambah −5). Selisih berikutnya −25, maka 50−25=25.',
+  48:'Ini adalah deret kuadrat: 1²=1, 2²=4, 3²=9, 4²=16, 5²=25, 6²=36.',
+  49:'Gaji A = (3/5)×Rp2.500.000 = Rp1.500.000.',
+  50:'Perempuan: 35%×400=140. Laki-laki: 400−140=260.',
+  51:'Harga beli = Harga jual/(1+keuntungan%) = Rp120.000/1,2 = Rp100.000.',
+  52:'Silogisme: Semua PNS→WNI. Budi→PNS. ∴ Budi→WNI. (Modus Ponens)',
+  53:'Modus Tollens: P→Q, ¬Q ∴ ¬P. Hujan→Basah, ¬Basah ∴ ¬Hujan.',
+  54:'Urutan: E>A>B>D>C. Dari termuda ke tertua: D,C,B,A,E.',
+  55:'Kontraposisi: Jika tidak lulus → tidak rajin belajar (Modus Tollens).',
+  56:'Doni>Eko>Fajar. Fajar adalah yang paling pendek.',
+  57:'Deret Fibonacci: setiap suku = jumlah dua suku sebelumnya. 13+21=34.',
+  58:'Deret geometri rasio 1/3: 81,27,9,3,1,1/3.',
+  59:'Pola +3 lalu ×2 bergantian: 25×2=50.',
+  60:'Deret geometri rasio 2: 5,10,20,40,80,160.',
+  61:'Angka prima pada dadu: 2,3,5. Peluang=3/6=1/2.',
+  62:'Modus adalah nilai yang paling sering muncul. Nilai 90 muncul 3 kali (paling banyak).',
+  63:'Data diurutkan: 7,8,9,10,12,14,15. Median (data ke-4) = 10.',
+  64:'Permutasi P(5,2) = 5×4 = 20 cara.',
+  65:'8 orang × 15 hari = 120 hari-orang. 12 orang → 120/12 = 10 hari.',
+  66:'Berorientasi pelayanan: bantu warga memahami kekurangan berkas dan berikan solusi. Menolak mentah-mentah (A) tidak mencerminkan pelayanan prima.',
+  67:'Proses harus sesuai antrean demi keadilan. Mematuhi atasan tanpa mempertimbangkan keadilan layanan adalah pelanggaran etika ASN.',
+  68:'Langkah proaktif: susun laporan dan rekomendasi perbaikan tertulis kepada atasan. Mengeluh atau diam tidak memberikan solusi nyata.',
+  69:'Prioritas pelayanan masyarakat. Jawab telepon sebentar hanya jika meminta rekan menggantikan, atau abaikan dan hubungi kembali setelah selesai melayani.',
+  70:'Gratifikasi kepada ASN dilarang UU No. 20 Tahun 2001. Pelaporan resmi ke atasan/unit pengawas memberikan dampak sistemik.',
+  71:'Tolak dengan sopan dan arahkan ke prosedur resmi. Membantu di luar jam kerja berpotensi membuka celah KKN.',
+  72:'Tetap bekerja keras dan cari cara efisien, sambil menyampaikan kondisi kepada atasan secara santun adalah sikap ASN BerAKHLAK.',
+  73:'Layani semua antrian secara adil. Tidak ada yang boleh didahulukan tanpa alasan resmi dan prosedural.',
+  74:'Laporkan via saluran resmi (whistleblowing) agar tercipta ekosistem kerja yang bebas korupsi secara sistemik.',
+  75:'Perbedaan pendapat diselesaikan dengan musyawarah. Memaksakan kehendak merusak harmoni tim.',
+  76:'Kolaboratif: bangun kerja sama sinergis. Diskusikan perbedaan secara terbuka dan cari solusi bersama.',
+  77:'Berikan klarifikasi yang jelas dan objektif. Menolak tanpa penjelasan merusak hubungan dengan mitra.',
+  78:'Laksanakan tugas sesuai prosedur di luar jam kerja jika diperlukan, namun minta kompensasi resmi melalui jalur yang ada.',
+  79:'Tolak dengan sopan dan jelaskan bahwa Anda tidak berwenang memutuskan keputusan tersebut, arahkan ke pihak yang berwenang.',
+  80:'Kemukakan pendapat secara profesional dengan data dan argumen kuat. Hindari konfrontasi yang tidak perlu.',
+  81:'Ikuti aturan kerahasiaan instansi. Jangan ungkap informasi internal ke media tanpa izin resmi.',
+  82:'Hindari konflik kepentingan. Mengadili perkara yang melibatkan keluarga melanggar prinsip imparsialitas.',
+  83:'Sampaikan keluhan secara resmi melalui saluran yang tersedia. Curhat ke media sosial merusak citra instansi.',
+  84:'Berikan umpan balik yang sopan namun jelas, fokus pada perbaikan, bukan kritik personal.',
+  85:'Laksanakan tugas secara adil dan merata. Mengutamakan kelompok tertentu merusak integritas pelayanan.',
+  86:'Jalankan prosedur sesuai aturan. Tekanan dari pihak eksternal tidak boleh mempengaruhi integritas proses.',
+  87:'Laksanakan perubahan kebijakan sesuai prosedur. Penolakan terbuka tanpa alasan resmi merusak disiplin organisasi.',
+  88:'Utamakan kepentingan publik. Kebijakan yang merugikan masyarakat harus dilaporkan melalui jalur resmi.',
+  89:'Kelola konflik dengan negosiasi win-win. Hindari eskalasi yang merusak hubungan kerja jangka panjang.',
+  90:'Ikuti prosedur pengadaan resmi meskipun lebih lambat. Shortcut yang melanggar aturan berisiko hukum.',
+  91:'Utamakan keselamatan publik. Jika ada risiko keselamatan, hentikan pekerjaan dan laporkan segera.',
+  92:'Pastikan aksesibilitas layanan untuk semua, termasuk penyandang disabilitas, sesuai prinsip inklusivitas.',
+  93:'Tolak permintaan tidak resmi. Layanan harus diberikan berdasarkan prosedur dan dokumen resmi.',
+  94:'Jaga kerahasiaan data warga sesuai regulasi perlindungan data pribadi.',
+  95:'Laporkan secara resmi kepada atasan atau APIP. Diam merupakan bentuk pembiaran korupsi.',
+  96:'Tolak dan laporkan. Menerima titipan uang dari pihak yang berperkara merupakan bentuk gratifikasi terlarang.',
+  97:'Menolak karena bertentangan dengan nilai integritas (bukan karena takut) mencerminkan motivasi intrinsik yang lebih tinggi.',
+  98:'Tolak menandatangani dan sampaikan keberatan secara profesional. Menandatangani laporan palsu merupakan pelanggaran hukum.',
+  99:'Kumpulkan bukti dan laporkan ke atasan atau KPK/APIP. Membiarkan persekongkolan merugikan negara.',
+  100:'Pilih cara sesuai prosedur meskipun lebih lambat. Melanggar prosedur menimbulkan risiko hukum dan etika.',
+  101:'Tolak dan arahkan wartawan ke unit humas resmi. Memberikan informasi internal tanpa izin melanggar aturan.',
+  102:'Analisis penyebab kegagalan dan buat rencana perbaikan (PDCA). Menyalahkan kondisi eksternal mencerminkan rendahnya orientasi hasil.',
+  103:'Ikuti pelatihan dengan antusias. Pengembangan kompetensi adalah investasi karir jangka panjang.',
+  104:'Sampaikan ide kepada atasan dan tim secara terstruktur. Menyimpan ide sendiri atau langsung menerapkan tanpa koordinasi tidak efektif.',
+  105:'Terima tantangan, persiapkan diri, dan minta bimbingan. Menolak karena "di luar job desc" mencerminkan rendahnya semangat berprestasi.',
+  106:'Ucapkan selamat dengan tulus dan jadikan motivasi. Sikap iri merusak hubungan profesional.',
+  107:'Terima feedback dengan lapang dada, minta penjelasan detail, dan segera perbaiki. Feedback negatif adalah kesempatan belajar.',
+  108:'Diskusikan dengan atasan mengenai kemungkinan pengembangan karir yang lebih sesuai. Bekerja asal-asalan merugikan semua pihak.',
+  109:'Persiapkan diri secara maksimal dengan mempelajari kompetensi yang dibutuhkan. Mengandalkan kedekatan atau menyuap adalah pelanggaran.',
+  110:'Sampaikan evaluasi secara konstruktif kepada tim dan usulkan perbaikan. Kritik terbuka tanpa solusi merusak moral tim.',
+};
+
+let reviewFilter='all';
+let reviewShown=10;
+
+function buildReview(){
+  renderReview();
+}
+
+function filterReview(f){ reviewFilter=f; reviewShown=10; renderReview(); }
+function loadMoreReview(){ reviewShown+=10; renderReview(); }
+
+function renderReview(){
+  // Build review data from real answers stored in sessionStorage
+  const qs = result.questions || [];
+  const ans = result.answers || [];
+
+  const reviewData = qs.map((q, i) => {
+    const userAns   = ans[i];          // index 0–4 or null
+    const correctAns = q.ans;          // index 0–4
+    const isTkp     = !!q.tkp;
+    const ok        = isTkp
+      ? (userAns !== null && userAns !== undefined)   // TKP always "answered" (no wrong)
+      : (userAns === correctAns);
+    const isWrong   = !isTkp && userAns !== null && userAns !== correctAns;
+    const isSkipped = userAns === null || userAns === undefined;
+
+    // Determine subtes — gunakan flag q.tkp jika ada, fallback ke posisi array
+    // TWK: 0–29 (30 soal), TIU: 30–64 (35 soal), TKP: 65–109 (45 soal)
+    let subtes = 'TWK';
+    if (q.tkp) {
+      subtes = 'TKP';
+    } else if (i >= 30 && i < 65) {
+      subtes = 'TIU';
+    } else if (i >= 65) {
+      subtes = 'TKP'; // fallback jika tkp flag tidak ada
+    }
+
+    const userLetter    = isSkipped ? '—' : LETTERS[userAns];
+    const correctLetter = LETTERS[correctAns];
+    const userOptText   = isSkipped ? '(Tidak dijawab)' : (q.opts[userAns] || '');
+    const correctOptText = q.opts[correctAns] || '';
+
+    return {
+      no: i + 1, subtes, materi: q.materi, q: q.text,
+      userAns, correctAns, userLetter, correctLetter,
+      userOptText, correctOptText,
+      ok: isTkp ? !isSkipped : ok,
+      isWrong, isSkipped, isTkp,
+      discuss: q.discuss || DISCUSS_MAP[q.id] || 'Pelajari kembali materi ' + (q.materi||'') + ' untuk memperdalam pemahaman Anda.',
+      score: isTkp && !isSkipped ? q.scores[userAns] : null,
+      maxScore: isTkp ? Math.max(...q.scores) : null,
+    };
+  });
+
+  let data = reviewData;
+  if (reviewFilter === 'wrong')   data = reviewData.filter(r => r.isWrong || r.isSkipped);
+  if (reviewFilter === 'correct') data = reviewData.filter(r => r.ok && !r.isSkipped);
+
+  const list = document.getElementById('reviewList');
+  list.innerHTML = '';
+
+  if (!data.length) {
+    list.innerHTML = `<div style="text-align:center;padding:40px;color:var(--muted);">
+      <div style="font-size:2rem;margin-bottom:10px;">🎉</div>
+      <div style="font-weight:700;">Tidak ada soal untuk filter ini.</div>
+    </div>`;
+    return;
+  }
+
+  data.slice(0, reviewShown).forEach(r => {
+    const isCorrect = r.ok && !r.isSkipped;
+    const statusClass = isCorrect ? 'ris-ok' : 'ris-wrong';
+    const statusText  = isCorrect ? '✅ Benar' : (r.isSkipped ? '⬜ Dilewati' : '❌ Salah');
+    const itemClass   = isCorrect ? 'correct' : 'wrong';
+
+    // Opening sentence of discussion
+    let openSentence = '';
+    if (r.isSkipped) {
+      openSentence = `<p style="font-size:.88rem;font-weight:700;color:var(--muted);margin-bottom:8px;">⬜ Soal ini tidak dijawab.</p>`;
+    } else if (r.isTkp) {
+      openSentence = `<p style="font-size:.88rem;font-weight:700;color:var(--green);margin-bottom:8px;">✅ Soal TKP dijawab — skor Anda: <strong>${r.score} poin</strong> (maks. ${r.maxScore} poin).</p>`;
+    } else if (isCorrect) {
+      openSentence = `<p style="font-size:.88rem;font-weight:700;color:var(--green);margin-bottom:8px;">✅ <strong>Jawaban Anda benar!</strong> Pilihan ${r.userLetter} adalah jawaban yang tepat.</p>`;
+    } else {
+      openSentence = `<p style="font-size:.88rem;font-weight:700;color:var(--red);margin-bottom:8px;">❌ <strong>Jawaban Anda salah.</strong> Anda memilih <strong style="color:var(--red)">${r.userLetter}</strong>, sedangkan jawaban yang benar adalah <strong style="color:var(--green)">${r.correctLetter}</strong>.</p>`;
+    }
+
+    // Options display
+    const letters = ['A','B','C','D','E'];
+    const optsHtml = r.isTkp ? '' : r.q && (() => {
+      const qs2 = result.questions || [];
+      const q2  = qs2[r.no - 1];
+      if (!q2 || !q2.opts) return '';
+      return `<div style="display:flex;flex-direction:column;gap:6px;margin-bottom:12px;">` +
+        q2.opts.map((opt, oi) => {
+          const isUser    = r.userAns === oi;
+          const isCorrect2 = r.correctAns === oi;
+          let bg = 'var(--bg)'; let col = 'var(--text)'; let brd = 'var(--border)'; let weight = '500';
+          if (isCorrect2) { bg='rgba(5,150,105,.1)'; col='var(--green)'; brd='rgba(5,150,105,.4)'; weight='700'; }
+          if (isUser && !isCorrect2) { bg='rgba(239,68,68,.08)'; col='var(--red)'; brd='rgba(239,68,68,.35)'; weight='700'; }
+          const mark = isCorrect2 ? ' ✅' : (isUser && !isCorrect2 ? ' ❌' : '');
+          return `<div style="display:flex;gap:10px;align-items:flex-start;padding:9px 13px;border:1.5px solid ${brd};border-radius:9px;background:${bg};">
+            <span style="font-weight:800;min-width:20px;color:${col}">${letters[oi]}</span>
+            <span style="font-size:.87rem;color:${col};font-weight:${weight};line-height:1.5">${opt}${mark}</span>
+          </div>`;
+        }).join('') +
+      `</div>`;
+    })() || '';
+
+    const div = document.createElement('div');
+    div.className = `review-item ${itemClass}`;
+    div.innerHTML = `
+      <div class="ri-header" onclick="toggleReview(this)">
+        <span class="ri-num">Soal ${r.no}</span>
+        <span class="ri-status ${statusClass}">${statusText}</span>
+        <span style="font-size:.74rem;padding:2px 8px;border-radius:5px;background:var(--bg);color:var(--muted);font-weight:600">${r.subtes}</span>
+        <span class="ri-q">${r.q}</span>
+        <span class="ri-toggle">▼</span>
+      </div>
+      <div class="ri-body">
+        <p style="font-size:.87rem;line-height:1.6;color:var(--text);margin-bottom:14px;">${r.q}</p>
+        ${optsHtml}
+        <div style="margin-bottom:12px;">
+          ${openSentence}
+          <div class="ri-discussion">${r.discuss}</div>
+        </div>
+      </div>`;
+    list.appendChild(div);
+  });
+
+  // Load more button
+  if (data.length > reviewShown) {
+    const btn = document.createElement('button');
+    btn.style.cssText='width:100%;padding:12px;border:1.5px dashed var(--border);border-radius:10px;background:transparent;color:var(--muted);cursor:pointer;font-size:.88rem;font-weight:600;margin-top:4px;';
+    btn.textContent = `Tampilkan ${Math.min(10, data.length - reviewShown)} soal berikutnya →`;
+    btn.onclick = loadMoreReview;
+    list.appendChild(btn);
+  }
+}
+
+function toggleReview(header){
+  const body=header.nextElementSibling;
+  body.classList.toggle('open');
+  header.querySelector('.ri-toggle').textContent=body.classList.contains('open')?'▲':'▼';
+}
+
+function showWrong(){ filterReview('wrong'); document.getElementById('pembahasan').scrollIntoView({behavior:'smooth'}); }
+
+// ════════════════════════════════════
+//  ANALYSIS
+// ════════════════════════════════════
+function buildAnalysis(twkPass,tiuPass,tkpPass){
+  const st=document.getElementById('strengthTags');
+  const wk=document.getElementById('weaknessTags');
+  const strengths=[]; const weaknesses=[];
+  if(twkPass){strengths.push('Wawasan Kebangsaan');strengths.push('Nasionalisme');}else{weaknesses.push('Wawasan Kebangsaan');weaknesses.push('Konstitusi');}
+  if(tiuPass){strengths.push('Logika Numerik');}else{weaknesses.push('Numerik');weaknesses.push('Verbal Analitik');}
+  if(tkpPass){strengths.push('Pelayanan Publik');strengths.push('Jejaring Kerja');}else{weaknesses.push('Karakteristik Pribadi');weaknesses.push('Sosial Kultural');}
+  st.innerHTML=strengths.map(s=>`<span class="ana-tag at-ok">${s}</span>`).join('');
+  wk.innerHTML=weaknesses.map(s=>`<span class="ana-tag at-bad">${s}</span>`).join('');
+
+  const recs=[
+    {icon:'🇮🇩',title:'Nasionalisme & Bela Negara',sub:'Pelajari UUD 1945 dan Pancasila secara mendalam',urgent:!twkPass},
+    {icon:'🧮',title:'Logika Numerik & Figural',sub:'Latihan soal matematika dasar dan deret angka',urgent:!tiuPass},
+    {icon:'💬',title:'Verbal Analitik & Sinonim',sub:'Perkuat kosakata dan pemahaman bacaan',urgent:!tiuPass},
+    {icon:'🤝',title:'Pelayanan Publik ASN',sub:'Pahami nilai BerAKHLAK dan etika ASN',urgent:!tkpPass},
+    {icon:'🌐',title:'Sosial Kultural',sub:'Latihan adaptasi budaya dan kerja tim',urgent:!tkpPass},
+  ];
+  document.getElementById('recList').innerHTML=recs.sort((a,b)=>b.urgent-a.urgent).map(r=>`
+    <li class="rec-item" style="${r.urgent?'border-color:rgba(239,68,68,.3);background:rgba(239,68,68,.04)':''}">
+      <span class="rec-icon">${r.icon}</span>
+      <div class="rec-text"><strong>${r.title}</strong><span>${r.sub}</span></div>
+      ${r.urgent?'<span style="font-size:.72rem;background:rgba(239,68,68,.1);color:#ef4444;padding:3px 8px;border-radius:5px;font-weight:700">Prioritas</span>':''}
+    </li>`).join('');
+}
+
+function buildSummary(twkPass,tiuPass,tkpPass){
+  const rows=[
+    {label:'TWK',score:result.twk,max:150,pg:PG.twk,pass:twkPass},
+    {label:'TIU',score:result.tiu,max:175,pg:PG.tiu,pass:tiuPass},
+    {label:'TKP',score:result.tkp,max:225,pg:PG.tkp,pass:tkpPass},
+    {label:'TOTAL',score:result.total,max:550,pg:PG.total,pass:twkPass&&tiuPass&&tkpPass},
+  ];
+  document.getElementById('summaryRows').innerHTML=rows.map(r=>`
+    <div style="display:flex;align-items:center;justify-content:space-between;padding:10px 14px;background:var(--bg);border-radius:9px;border:1px solid var(--border);">
+      <div>
+        <div style="font-weight:700;font-size:.88rem">${r.label}</div>
+        <div style="font-size:.76rem;color:var(--muted)">PG ≥ ${r.pg} / Max ${r.max}</div>
+      </div>
+      <div style="text-align:right">
+        <div style="font-size:1.1rem;font-weight:900;color:${r.pass?'var(--green)':'var(--red)'}">${r.score}</div>
+        <div style="font-size:.72rem;font-weight:700;color:${r.pass?'var(--green)':'var(--red)'}">${r.pass?'✅ Lulus':'❌ Belum'}</div>
+      </div>
+    </div>`).join('');
+}
+
+function buildTips(twkPass,tiuPass,tkpPass){
+  const tips=[];
+  if(!twkPass) tips.push({icon:'📖',text:'Baca buku Pancasila dan UUD 1945 setiap hari minimal 30 menit'});
+  if(!tiuPass) tips.push({icon:'🔢',text:'Kerjakan minimal 20 soal numerik per hari untuk meningkatkan kecepatan'});
+  if(!tkpPass) tips.push({icon:'💼',text:'Pelajari nilai BerAKHLAK dan contoh penerapannya di lingkungan kerja'});
+  tips.push({icon:'⏱',text:'Kelola waktu ujian: alokasikan 1 menit per soal TWK dan TIU'});
+  tips.push({icon:'🎯',text:'Fokus pada soal yang sudah dijawab dan review soal ragu-ragu'});
+  document.getElementById('tipsList').innerHTML=tips.slice(0,4).map(t=>`
+    <div style="display:flex;gap:10px;align-items:flex-start;padding:10px 12px;background:var(--bg);border-radius:9px;">
+      <span style="font-size:1.1rem">${t.icon}</span>
+      <span style="font-size:.83rem;line-height:1.5;color:var(--text)">${t.text}</span>
+    </div>`).join('');
+}
+
+// ════════════════════════════════════
+//  DOWNLOAD (simulate)
+// ════════════════════════════════════
+function downloadPDF(){
+  alert('📄 Fitur download PDF akan tersedia setelah verifikasi akun. Silakan hubungi admin.');
+}
+</script>
+</body>
+</html>

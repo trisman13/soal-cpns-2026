@@ -1,0 +1,545 @@
+<!DOCTYPE html>
+<html lang="id" data-theme="light">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Login / Daftar – CPNS Master 2026</title>
+  <style>
+    :root {
+      --navy:#0a1628; --navy2:#112240; --navy3:#1a3a5c;
+      --gold:#f0b429; --white:#ffffff;
+      --bg:#f0f4f8; --card:#ffffff;
+      --text:#1a202c; --muted:#64748b; --border:#e2e8f0;
+      --green:#059669; --red:#ef4444;
+      --radius:16px;
+    }
+    [data-theme="dark"] {
+      --bg:#0a1628; --card:#112240; --text:#e2e8f0;
+      --muted:#94a3b8; --border:#1e3a5f;
+    }
+    *{margin:0;padding:0;box-sizing:border-box;}
+    body{font-family:'Segoe UI',system-ui,sans-serif;min-height:100vh;display:flex;flex-direction:column;background:var(--bg);color:var(--text);}
+
+    /* ── SPLIT LAYOUT ── */
+    .auth-wrap{flex:1;display:grid;grid-template-columns:1fr 1fr;min-height:100vh;}
+    @media(max-width:860px){.auth-wrap{grid-template-columns:1fr;}.auth-left{display:none;}}
+
+    /* ── LEFT PANEL ── */
+    .auth-left{background:linear-gradient(145deg,var(--navy) 0%,var(--navy2) 55%,var(--navy3) 100%);display:flex;flex-direction:column;justify-content:center;align-items:center;padding:60px 48px;position:relative;overflow:hidden;}
+    .auth-left::before{content:'';position:absolute;top:-120px;right:-120px;width:420px;height:420px;border-radius:50%;background:radial-gradient(circle,rgba(240,180,41,.14) 0%,transparent 70%);}
+    .auth-left::after{content:'';position:absolute;bottom:-80px;left:-80px;width:280px;height:280px;border-radius:50%;background:radial-gradient(circle,rgba(26,58,92,.6) 0%,transparent 70%);}
+    .al-inner{position:relative;z-index:1;text-align:center;max-width:380px;}
+    .al-logo{display:flex;align-items:center;justify-content:center;gap:12px;margin-bottom:48px;}
+    .al-logo .logo-icon{width:48px;height:48px;background:linear-gradient(135deg,var(--gold),#ffe07a);border-radius:12px;display:flex;align-items:center;justify-content:center;font-weight:900;font-size:1.4rem;color:var(--navy);}
+    .al-logo span{font-size:1.3rem;font-weight:800;color:var(--white);}
+    .al-logo span em{color:var(--gold);font-style:normal;}
+    .al-headline{font-size:2rem;font-weight:900;color:var(--white);line-height:1.2;margin-bottom:16px;}
+    .al-headline em{color:var(--gold);font-style:normal;}
+    .al-sub{color:rgba(255,255,255,.65);font-size:.95rem;line-height:1.65;margin-bottom:40px;}
+    .al-features{display:flex;flex-direction:column;gap:14px;text-align:left;}
+    .al-feat{display:flex;align-items:center;gap:12px;color:rgba(255,255,255,.8);font-size:.9rem;}
+    .al-feat .feat-icon{width:36px;height:36px;min-width:36px;border-radius:9px;background:rgba(255,255,255,.1);display:flex;align-items:center;justify-content:center;font-size:1rem;}
+
+    /* ── RIGHT PANEL ── */
+    .auth-right{display:flex;flex-direction:column;justify-content:center;align-items:center;padding:48px 32px;background:var(--bg);}
+    .auth-box{width:100%;max-width:440px;}
+    .auth-box .mobile-logo{display:none;text-align:center;margin-bottom:28px;}
+    .mobile-logo .logo-icon-sm{width:40px;height:40px;background:linear-gradient(135deg,var(--gold),#ffe07a);border-radius:10px;display:inline-flex;align-items:center;justify-content:center;font-weight:900;font-size:1.1rem;color:var(--navy);margin-bottom:8px;}
+    .mobile-logo p{font-size:1.1rem;font-weight:800;color:var(--text);}
+    .mobile-logo p em{color:var(--gold);font-style:normal;}
+    @media(max-width:860px){.auth-box .mobile-logo{display:block;}}
+
+    /* tabs */
+    .auth-tabs{display:flex;background:var(--card);border:1px solid var(--border);border-radius:12px;padding:4px;margin-bottom:28px;gap:4px;}
+    .auth-tab{flex:1;padding:11px;border:none;border-radius:9px;cursor:pointer;font-size:.93rem;font-weight:700;color:var(--muted);background:transparent;transition:.2s;}
+    .auth-tab.active{background:var(--navy);color:var(--white);box-shadow:0 2px 12px rgba(10,22,40,.2);}
+
+    /* form */
+    .auth-form{display:none;flex-direction:column;gap:16px;}
+    .auth-form.show{display:flex;}
+    .form-title{font-size:1.5rem;font-weight:900;color:var(--text);margin-bottom:4px;}
+    .form-sub{font-size:.88rem;color:var(--muted);margin-bottom:4px;}
+    .field{display:flex;flex-direction:column;gap:6px;}
+    .field label{font-size:.84rem;font-weight:600;color:var(--text);}
+    .field .req{color:var(--red);}
+    .input-wrap{position:relative;}
+    .input-wrap .i-icon{position:absolute;left:13px;top:50%;transform:translateY(-50%);font-size:1rem;pointer-events:none;}
+    .input-wrap .i-toggle{position:absolute;right:12px;top:50%;transform:translateY(-50%);cursor:pointer;font-size:.9rem;color:var(--muted);}
+    input[type="text"],input[type="email"],input[type="password"],select.inp{
+      width:100%;padding:12px 14px 12px 40px;border:1.5px solid var(--border);border-radius:10px;
+      background:var(--card);color:var(--text);font-size:.93rem;outline:none;
+      transition:border-color .2s,box-shadow .2s;
+    }
+    select.inp{padding-left:14px;}
+    input:focus,select.inp:focus{border-color:var(--navy);box-shadow:0 0 0 3px rgba(10,22,40,.08);}
+    input.err{border-color:var(--red);}
+    .err-msg{font-size:.78rem;color:var(--red);font-weight:600;display:none;}
+    .err-msg.show{display:block;}
+    .field-row{display:grid;grid-template-columns:1fr 1fr;gap:12px;}
+    .agree-row{display:flex;align-items:flex-start;gap:9px;font-size:.84rem;color:var(--muted);}
+    .agree-row input[type="checkbox"]{width:16px;height:16px;margin-top:2px;accent-color:var(--navy);cursor:pointer;}
+    .agree-row a{color:var(--navy);font-weight:600;text-decoration:none;}
+
+    /* password strength */
+    .strength-bar{height:4px;border-radius:50px;background:var(--border);margin-top:6px;overflow:hidden;}
+    .strength-fill{height:100%;border-radius:50px;width:0;transition:width .3s,background .3s;}
+    .strength-label{font-size:.74rem;font-weight:600;margin-top:4px;color:var(--muted);}
+
+    /* submit */
+    .btn-submit{width:100%;padding:14px;border:none;border-radius:11px;background:linear-gradient(135deg,var(--navy),var(--navy3));color:var(--white);font-weight:800;font-size:1rem;cursor:pointer;transition:transform .15s,box-shadow .15s;position:relative;overflow:hidden;}
+    .btn-submit:hover{transform:translateY(-1px);box-shadow:0 6px 24px rgba(10,22,40,.3);}
+    .btn-submit:disabled{opacity:.6;cursor:not-allowed;transform:none;}
+    .btn-submit .spinner{display:none;width:18px;height:18px;border:2px solid rgba(255,255,255,.3);border-top-color:#fff;border-radius:50%;animation:spin .7s linear infinite;margin:0 auto;}
+    @keyframes spin{to{transform:rotate(360deg)}}
+
+    /* divider */
+    .divider{display:flex;align-items:center;gap:10px;color:var(--muted);font-size:.82rem;margin:4px 0;}
+    .divider::before,.divider::after{content:'';flex:1;height:1px;background:var(--border);}
+
+    /* social btn */
+    .btn-social{width:100%;padding:12px;border:1.5px solid var(--border);border-radius:10px;background:var(--card);color:var(--text);font-size:.9rem;font-weight:600;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:9px;transition:border-color .2s,box-shadow .2s;}
+    .btn-social:hover{border-color:var(--navy);box-shadow:0 2px 10px rgba(10,22,40,.08);}
+
+    /* alert */
+    .auth-alert{padding:12px 14px;border-radius:10px;font-size:.87rem;font-weight:600;display:none;}
+    .auth-alert.show{display:flex;align-items:center;gap:9px;}
+    .auth-alert.success{background:rgba(5,150,105,.1);border:1px solid rgba(5,150,105,.3);color:var(--green);}
+    .auth-alert.error{background:rgba(239,68,68,.08);border:1px solid rgba(239,68,68,.25);color:var(--red);}
+
+    /* back link */
+    .back-link{text-align:center;font-size:.84rem;color:var(--muted);margin-top:8px;}
+    .back-link a{color:var(--navy);font-weight:700;text-decoration:none;}
+    [data-theme="dark"] .back-link a{color:var(--gold);}
+
+    /* dark toggle */
+    .dark-btn{position:fixed;top:16px;right:16px;width:38px;height:38px;border-radius:9px;border:none;cursor:pointer;background:rgba(10,22,40,.12);font-size:1.1rem;z-index:50;}
+    [data-theme="dark"] .dark-btn{background:rgba(255,255,255,.1);color:#fff;}
+  </style>
+</head>
+<body>
+
+<button class="dark-btn" onclick="toggleDark()">🌙</button>
+
+<div class="auth-wrap">
+
+  <!-- LEFT PANEL -->
+  <div class="auth-left">
+    <div class="al-inner">
+      <div class="al-logo">
+        <div class="logo-icon">C</div>
+        <span>CPNS <em>Master</em> 2026</span>
+      </div>
+      <div class="al-headline">Raih <em>Impianmu</em><br/>Jadi ASN 2026</div>
+      <p class="al-sub">Platform tryout CAT CPNS terpercaya dengan ribuan soal, ranking nasional, dan analisis performa mendalam.</p>
+      <div class="al-features">
+        <div class="al-feat"><div class="feat-icon">📝</div>110 soal SKD sesuai standar BKN</div>
+        <div class="al-feat"><div class="feat-icon">⏱</div>Timer countdown seperti ujian nyata</div>
+        <div class="al-feat"><div class="feat-icon">🏆</div>Ranking nasional & provinsi real-time</div>
+        <div class="al-feat"><div class="feat-icon">📊</div>Analisis kekuatan & kelemahan otomatis</div>
+        <div class="al-feat"><div class="feat-icon">📖</div>Pembahasan detail setiap soal</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- RIGHT PANEL -->
+  <div class="auth-right">
+    <div class="auth-box">
+
+      <!-- Mobile logo -->
+      <div class="mobile-logo">
+        <div class="logo-icon-sm">C</div>
+        <p>CPNS <em>Master</em> 2026</p>
+      </div>
+
+      <!-- Tabs -->
+      <div class="auth-tabs">
+        <button class="auth-tab active" id="tabLogin" onclick="switchTab('login')">🔐 Masuk</button>
+        <button class="auth-tab" id="tabRegister" onclick="switchTab('register')">✏️ Daftar</button>
+      </div>
+
+      <!-- Alert -->
+      <div class="auth-alert" id="authAlert"></div>
+
+      <!-- ═══ LOGIN FORM ═══ -->
+      <form class="auth-form show" id="loginForm" onsubmit="doLogin(event)">
+        <div>
+          <div class="form-title">Selamat Datang Kembali 👋</div>
+          <div class="form-sub">Masuk untuk melanjutkan latihan tryout Anda</div>
+        </div>
+
+        <div class="field">
+          <label>Email <span class="req">*</span></label>
+          <div class="input-wrap">
+            <span class="i-icon">📧</span>
+            <input type="email" id="loginEmail" placeholder="email@contoh.com" autocomplete="email"/>
+          </div>
+          <span class="err-msg" id="errLoginEmail">Email tidak valid</span>
+        </div>
+
+        <div class="field">
+          <label>Password <span class="req">*</span></label>
+          <div class="input-wrap">
+            <span class="i-icon">🔒</span>
+            <input type="password" id="loginPass" placeholder="Masukkan password" autocomplete="current-password"/>
+            <span class="i-toggle" onclick="togglePass('loginPass',this)">👁</span>
+          </div>
+          <span class="err-msg" id="errLoginPass">Password tidak boleh kosong</span>
+        </div>
+
+        <div style="display:flex;justify-content:flex-end;">
+          <a href="#" style="font-size:.83rem;color:var(--navy);font-weight:600;text-decoration:none;" onclick="forgotPass()">Lupa password?</a>
+        </div>
+
+        <button type="submit" class="btn-submit" id="btnLogin">
+          <span id="btnLoginText">Masuk Sekarang →</span>
+          <div class="spinner" id="spinLogin"></div>
+        </button>
+
+        <div class="divider">atau masuk dengan</div>
+        <button type="button" class="btn-social" onclick="socialLogin('Google')">
+          <svg width="18" height="18" viewBox="0 0 48 48"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9.1 3.2l6.8-6.8C35.7 2.3 30.2 0 24 0 14.6 0 6.6 5.6 2.9 13.7l7.9 6.1C12.6 13.5 17.9 9.5 24 9.5z"/><path fill="#4285F4" d="M46.6 24.5c0-1.6-.1-3.1-.4-4.5H24v8.5h12.7c-.6 3-2.3 5.5-4.8 7.2l7.5 5.8c4.4-4 6.9-10 6.9-17z"/><path fill="#FBBC05" d="M10.8 28.2A14.6 14.6 0 0 1 9.5 24c0-1.5.3-2.9.7-4.2L2.3 13.7A23.9 23.9 0 0 0 0 24c0 3.8.9 7.4 2.5 10.6l8.3-6.4z"/><path fill="#34A853" d="M24 48c6.1 0 11.3-2 15-5.5l-7.5-5.8c-2 1.4-4.6 2.2-7.5 2.2-6.1 0-11.4-4-13.2-9.6l-8 6.2C6.4 42.3 14.6 48 24 48z"/></svg>
+          Lanjutkan dengan Google
+        </button>
+
+        <p class="back-link">Belum punya akun? <a href="#" onclick="switchTab('register')">Daftar gratis</a></p>
+      </form>
+
+      <!-- ═══ REGISTER FORM ═══ -->
+      <form class="auth-form" id="registerForm" onsubmit="doRegister(event)">
+        <div>
+          <div class="form-title">Buat Akun Baru 🚀</div>
+          <div class="form-sub">Daftar gratis dan mulai persiapkan CPNS 2026</div>
+        </div>
+
+        <div class="field-row">
+          <div class="field">
+            <label>Nama Depan <span class="req">*</span></label>
+            <div class="input-wrap">
+              <span class="i-icon">👤</span>
+              <input type="text" id="regFirst" placeholder="Nama depan" autocomplete="given-name"/>
+            </div>
+            <span class="err-msg" id="errFirst">Wajib diisi</span>
+          </div>
+          <div class="field">
+            <label>Nama Belakang <span class="req">*</span></label>
+            <div class="input-wrap">
+              <span class="i-icon">👤</span>
+              <input type="text" id="regLast" placeholder="Nama belakang" autocomplete="family-name"/>
+            </div>
+            <span class="err-msg" id="errLast">Wajib diisi</span>
+          </div>
+        </div>
+
+        <div class="field">
+          <label>Email <span class="req">*</span></label>
+          <div class="input-wrap">
+            <span class="i-icon">📧</span>
+            <input type="email" id="regEmail" placeholder="email@contoh.com" autocomplete="email"/>
+          </div>
+          <span class="err-msg" id="errRegEmail">Format email tidak valid</span>
+        </div>
+
+        <div class="field">
+          <label>Nomor HP <span class="req">*</span></label>
+          <div class="input-wrap">
+            <span class="i-icon">📱</span>
+            <input type="text" id="regPhone" placeholder="08xx-xxxx-xxxx" autocomplete="tel"/>
+          </div>
+          <span class="err-msg" id="errPhone">Nomor HP tidak valid</span>
+        </div>
+
+        <div class="field-row">
+          <div class="field">
+            <label>Provinsi <span class="req">*</span></label>
+            <select class="inp" id="regProv">
+              <option value="">Pilih Provinsi</option>
+              <option>DKI Jakarta</option><option>Jawa Barat</option><option>Jawa Tengah</option>
+              <option>Jawa Timur</option><option>DI Yogyakarta</option><option>Banten</option>
+              <option>Sumatera Utara</option><option>Sumatera Selatan</option><option>Sumatera Barat</option>
+              <option>Riau</option><option>Kepulauan Riau</option><option>Jambi</option>
+              <option>Bengkulu</option><option>Lampung</option><option>Bangka Belitung</option>
+              <option>Kalimantan Barat</option><option>Kalimantan Tengah</option><option>Kalimantan Selatan</option>
+              <option>Kalimantan Timur</option><option>Kalimantan Utara</option>
+              <option>Sulawesi Utara</option><option>Sulawesi Tengah</option><option>Sulawesi Selatan</option>
+              <option>Sulawesi Tenggara</option><option>Gorontalo</option><option>Sulawesi Barat</option>
+              <option>Bali</option><option>Nusa Tenggara Barat</option><option>Nusa Tenggara Timur</option>
+              <option>Maluku</option><option>Maluku Utara</option>
+              <option>Papua</option><option>Papua Barat</option><option>Papua Selatan</option>
+              <option>Papua Tengah</option><option>Papua Pegunungan</option><option>Papua Barat Daya</option>
+              <option>Aceh</option>
+            </select>
+            <span class="err-msg" id="errProv">Pilih provinsi</span>
+          </div>
+          <div class="field">
+            <label>Instansi Tujuan</label>
+            <select class="inp" id="regInstansi">
+              <option value="">Pilih Instansi</option>
+              <option>Kementerian Keuangan</option><option>Kemendikbud</option>
+              <option>Kemenkes</option><option>Kemenkumham</option>
+              <option>BPS</option><option>BRIN</option><option>BKN</option>
+              <option>Kementan</option><option>Kemen PUPR</option>
+              <option>Kemensos</option><option>Lainnya</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="field">
+          <label>Password <span class="req">*</span></label>
+          <div class="input-wrap">
+            <span class="i-icon">🔒</span>
+            <input type="password" id="regPass" placeholder="Min. 8 karakter" oninput="checkStrength(this.value)" autocomplete="new-password"/>
+            <span class="i-toggle" onclick="togglePass('regPass',this)">👁</span>
+          </div>
+          <div class="strength-bar"><div class="strength-fill" id="strengthFill"></div></div>
+          <span class="strength-label" id="strengthLabel">Masukkan password</span>
+          <span class="err-msg" id="errRegPass">Password minimal 8 karakter</span>
+        </div>
+
+        <div class="field">
+          <label>Konfirmasi Password <span class="req">*</span></label>
+          <div class="input-wrap">
+            <span class="i-icon">🔒</span>
+            <input type="password" id="regPassConf" placeholder="Ulangi password" autocomplete="new-password"/>
+            <span class="i-toggle" onclick="togglePass('regPassConf',this)">👁</span>
+          </div>
+          <span class="err-msg" id="errPassConf">Password tidak cocok</span>
+        </div>
+
+        <div class="agree-row">
+          <input type="checkbox" id="agreeCheck"/>
+          <label for="agreeCheck">Saya menyetujui <a href="#">Syarat & Ketentuan</a> dan <a href="#">Kebijakan Privasi</a> CPNS Master 2026</label>
+        </div>
+        <span class="err-msg" id="errAgree">Anda harus menyetujui syarat & ketentuan</span>
+
+        <button type="submit" class="btn-submit" id="btnRegister">
+          <span id="btnRegisterText">Daftar Sekarang →</span>
+          <div class="spinner" id="spinRegister"></div>
+        </button>
+
+        <p class="back-link">Sudah punya akun? <a href="#" onclick="switchTab('login')">Masuk di sini</a></p>
+      </form>
+
+    </div>
+  </div>
+</div>
+
+<script src="db-api.js"></script>
+<script>
+// ════════════════════════════════════
+//  DARK MODE
+// ════════════════════════════════════
+function toggleDark(){
+  const h=document.documentElement;
+  const dark=h.getAttribute('data-theme')==='dark';
+  h.setAttribute('data-theme',dark?'light':'dark');
+  document.querySelector('.dark-btn').textContent=dark?'🌙':'☀️';
+}
+
+// If already logged in, redirect home
+(function(){
+  try{
+    const u=JSON.parse(localStorage.getItem('cpns_user'));
+    if(u && u.loggedIn) window.location.href='index.html';
+  }catch(e){}
+})();
+
+// Auto-activate tab from URL hash
+if(location.hash==='#register') switchTab('register');
+
+// ════════════════════════════════════
+//  TAB SWITCH
+// ════════════════════════════════════
+function switchTab(tab){
+  document.getElementById('loginForm').classList.toggle('show', tab==='login');
+  document.getElementById('registerForm').classList.toggle('show', tab==='register');
+  document.getElementById('tabLogin').classList.toggle('active', tab==='login');
+  document.getElementById('tabRegister').classList.toggle('active', tab==='register');
+  hideAlert();
+}
+
+// ════════════════════════════════════
+//  SHOW / HIDE PASSWORD
+// ════════════════════════════════════
+function togglePass(id, btn){
+  const inp=document.getElementById(id);
+  if(inp.type==='password'){ inp.type='text'; btn.textContent='🙈'; }
+  else { inp.type='password'; btn.textContent='👁'; }
+}
+
+// ════════════════════════════════════
+//  PASSWORD STRENGTH
+// ════════════════════════════════════
+function checkStrength(val){
+  const fill=document.getElementById('strengthFill');
+  const lbl=document.getElementById('strengthLabel');
+  let score=0;
+  if(val.length>=8) score++;
+  if(/[A-Z]/.test(val)) score++;
+  if(/[0-9]/.test(val)) score++;
+  if(/[^A-Za-z0-9]/.test(val)) score++;
+  const levels=[
+    {w:'0%',bg:'#e2e8f0',txt:'Masukkan password'},
+    {w:'25%',bg:'#ef4444',txt:'Lemah'},
+    {w:'50%',bg:'#f59e0b',txt:'Cukup'},
+    {w:'75%',bg:'#3b82f6',txt:'Kuat'},
+    {w:'100%',bg:'#059669',txt:'Sangat Kuat ✓'},
+  ];
+  if(!val){score=0;}
+  fill.style.width=levels[score].w;
+  fill.style.background=levels[score].bg;
+  lbl.textContent=levels[score].txt;
+  lbl.style.color=levels[score].bg;
+}
+
+// ════════════════════════════════════
+//  VALIDATION HELPERS
+// ════════════════════════════════════
+function showErr(id, show=true){ document.getElementById(id).classList.toggle('show',show); }
+function clearErrs(ids){ ids.forEach(id=>showErr(id,false)); }
+function showAlert(type, msg){
+  const a=document.getElementById('authAlert');
+  a.className='auth-alert show '+type;
+  a.textContent=(type==='success'?'✅ ':'❌ ')+msg;
+}
+function hideAlert(){ document.getElementById('authAlert').classList.remove('show'); }
+
+// ════════════════════════════════════
+//  LOADING STATE
+// ════════════════════════════════════
+function setLoading(btnId, spinnerId, textId, loading){
+  document.getElementById(btnId).disabled=loading;
+  document.getElementById(spinnerId).style.display=loading?'block':'none';
+  document.getElementById(textId).style.display=loading?'none':'inline';
+}
+
+// ════════════════════════════════════
+//  LOGIN
+// ════════════════════════════════════
+async function doLogin(e){
+  e.preventDefault();
+  hideAlert();
+  const email=document.getElementById('loginEmail').value.trim();
+  const pass=document.getElementById('loginPass').value;
+  clearErrs(['errLoginEmail','errLoginPass']);
+  let valid=true;
+  if(!email||!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){ showErr('errLoginEmail'); valid=false; }
+  if(!pass){ showErr('errLoginPass'); valid=false; }
+  if(!valid) return;
+
+  setLoading('btnLogin','spinLogin','btnLoginText',true);
+
+  try {
+    const found = await dbFindUser(email, pass);
+    if(!found){
+      showAlert('error','Email atau password salah. Periksa kembali data Anda.');
+      return;
+    }
+
+    // Set session
+    localStorage.setItem('cpns_user', JSON.stringify({
+      loggedIn:true,
+      role:found.role||'user',
+      name:found.name,
+      email:found.email,
+      phone:found.phone,
+      provinsi:found.provinsi,
+      instansi:found.instansi,
+      noRef:'2026-'+String(found.id).padStart(5,'0'),
+      joinDate:found.join_date
+    }));
+    showAlert('success','Login berhasil! Mengalihkan...');
+    setTimeout(()=>{
+      // Admin diarahkan ke halaman admin
+      if ((found.role||'user') === 'admin') {
+        window.location.href = 'admin.html';
+        return;
+      }
+      const dest = sessionStorage.getItem('cpns_redirect') || 'index.html';
+      sessionStorage.removeItem('cpns_redirect');
+      window.location.href = dest;
+    }, 1000);
+  } catch(err) {
+    showAlert('error', err.message || 'Terjadi kesalahan. Silakan coba lagi.');
+  } finally {
+    setLoading('btnLogin','spinLogin','btnLoginText',false);
+  }
+}
+
+// ════════════════════════════════════
+//  REGISTER
+// ════════════════════════════════════
+async function doRegister(e){
+  e.preventDefault();
+  hideAlert();
+  const first=document.getElementById('regFirst').value.trim();
+  const last=document.getElementById('regLast').value.trim();
+  const email=document.getElementById('regEmail').value.trim();
+  const phone=document.getElementById('regPhone').value.trim();
+  const prov=document.getElementById('regProv').value;
+  const pass=document.getElementById('regPass').value;
+  const conf=document.getElementById('regPassConf').value;
+  const agree=document.getElementById('agreeCheck').checked;
+  const instansi=document.getElementById('regInstansi').value;
+
+  clearErrs(['errFirst','errLast','errRegEmail','errPhone','errProv','errRegPass','errPassConf','errAgree']);
+  let valid=true;
+
+  if(!first){ showErr('errFirst'); valid=false; }
+  if(!last){ showErr('errLast'); valid=false; }
+  if(!email||!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){ showErr('errRegEmail'); valid=false; }
+  if(!phone||phone.length<10){ showErr('errPhone'); valid=false; }
+  if(!prov){ showErr('errProv'); valid=false; }
+  if(!pass||pass.length<8){ showErr('errRegPass'); valid=false; }
+  if(pass!==conf){ showErr('errPassConf'); valid=false; }
+  if(!agree){ showErr('errAgree'); valid=false; }
+  if(!valid) return;
+
+  setLoading('btnRegister','spinRegister','btnRegisterText',true);
+
+  try {
+    const exists = await dbEmailExists(email);
+    if(exists){
+      showAlert('error','Email ini sudah terdaftar. Silakan gunakan email lain atau masuk.');
+      return;
+    }
+
+    await dbCreateUser({
+      name: first+' '+last,
+      email, phone, provinsi:prov, instansi, password:pass
+    });
+
+    // Tampilkan pesan menunggu persetujuan — tidak auto-login
+    showAlert('success',
+      '✅ Pendaftaran berhasil! Akun Anda sedang menunggu persetujuan admin. ' +
+      'Kami akan menghubungi Anda setelah diverifikasi.'
+    );
+    document.getElementById('registerForm').reset();
+    switchTab('login');
+  } catch(err) {
+    showAlert('error', err.message || 'Terjadi kesalahan. Silakan coba lagi.');
+  } finally {
+    setLoading('btnRegister','spinRegister','btnRegisterText',false);
+  }
+}
+
+// ════════════════════════════════════
+//  FORGOT PASSWORD
+// ════════════════════════════════════
+function forgotPass(){
+  const email=document.getElementById('loginEmail').value.trim();
+  if(!email){ showAlert('error','Masukkan email Anda terlebih dahulu.'); return; }
+  showAlert('success','Link reset password telah dikirim ke '+email+' (simulasi).');
+}
+
+// ════════════════════════════════════
+//  SOCIAL LOGIN (demo)
+// ════════════════════════════════════
+function socialLogin(provider){
+  showAlert('error','Login dengan '+provider+' belum tersedia di versi demo.');
+}
+
+// Forgot password link helper
+function forgotPass(){ event.preventDefault(); const e=document.getElementById('loginEmail').value.trim(); if(!e){showAlert('error','Masukkan email Anda lebih dulu.');return;} showAlert('success','Link reset password telah dikirim ke '+e+' (simulasi).');}
+</script>
+</body>
+</html>

@@ -1,0 +1,1101 @@
+<!DOCTYPE html>
+<html lang="id" data-theme="light">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Ujian CAT – CPNS Master 2026</title>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="supabase-client.js"></script>
+  <script src="auth.js"></script>
+  <script src="soal-overrides.js"></script>
+  <script src="questions_twk.js"></script>
+  <script src="questions_tiu.js"></script>
+  <script src="questions_tkp.js"></script>
+  <script src="questions.js"></script>
+  <style>
+    :root {
+      --navy:#0a1628; --navy2:#112240; --navy3:#1a3a5c;
+      --gold:#f0b429; --gold2:#e6a817;
+      --white:#ffffff; --bg:#f0f4f8; --card:#ffffff;
+      --text:#1a202c; --muted:#64748b; --border:#e2e8f0;
+      --green:#059669; --yellow:#d97706; --red:#ef4444;
+      --shadow:0 4px 24px rgba(10,22,40,.10);
+      --shadow-lg:0 8px 40px rgba(10,22,40,.16);
+      --radius:14px; --radius-sm:9px;
+    }
+    [data-theme="dark"] {
+      --bg:#0a1628; --card:#112240; --text:#e2e8f0;
+      --muted:#94a3b8; --border:#1e3a5f;
+      --shadow:0 4px 24px rgba(0,0,0,.4);
+    }
+    *{margin:0;padding:0;box-sizing:border-box;}
+    body{font-family:'Segoe UI',system-ui,sans-serif;background:var(--bg);color:var(--text);min-height:100vh;}
+
+    /* ── EXAM HEADER ── */
+    .exam-header{background:linear-gradient(135deg,var(--navy),var(--navy2));padding:0 24px;position:sticky;top:0;z-index:200;box-shadow:0 2px 20px rgba(0,0,0,.35);}
+    .exam-header-inner{max-width:1600px;margin:auto;display:flex;align-items:center;justify-content:space-between;height:62px;gap:16px;}
+    .eh-logo{font-size:1rem;font-weight:800;color:var(--white);white-space:nowrap;}
+    .eh-logo em{color:var(--gold);font-style:normal;}
+    .eh-info{display:flex;gap:20px;align-items:center;}
+    .eh-chip{display:flex;flex-direction:column;align-items:center;line-height:1.2;}
+    .eh-chip .lbl{font-size:.7rem;color:rgba(255,255,255,.55);text-transform:uppercase;letter-spacing:.4px;}
+    .eh-chip .val{font-size:.88rem;font-weight:700;color:var(--white);}
+    .eh-chip .val.gold{color:var(--gold);}
+    .timer-wrap{display:flex;align-items:center;gap:10px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.15);border-radius:10px;padding:8px 16px;}
+    .timer-wrap .t-icon{font-size:1.1rem;}
+    .timer-num{font-size:1.4rem;font-weight:900;color:var(--white);font-variant-numeric:tabular-nums;letter-spacing:.5px;}
+    .timer-num.warn{color:#fbbf24;}
+    .timer-num.danger{color:#ef4444;animation:blink .6s infinite;}
+    @keyframes blink{0%,100%{opacity:1}50%{opacity:.4}}
+    .btn-dark-sm{background:rgba(255,255,255,.08);border:none;color:var(--white);width:34px;height:34px;border-radius:8px;cursor:pointer;font-size:1rem;}
+
+    /* ── LAYOUT ── */
+    .exam-layout{max-width:1600px;margin:0 auto;padding:20px 20px;display:grid;grid-template-columns:1fr 300px;gap:20px;align-items:start;}
+    @media(max-width:1024px){.exam-layout{grid-template-columns:1fr;}}
+
+    /* ── MAIN AREA ── */
+    .exam-main{display:flex;flex-direction:column;gap:16px;}
+
+    /* progress bar */
+    .progress-bar-wrap{background:var(--card);border:1px solid var(--border);border-radius:var(--radius);padding:16px 20px;}
+    .pb-row{display:flex;justify-content:space-between;margin-bottom:10px;flex-wrap:wrap;gap:8px;}
+    .pb-stat{display:flex;align-items:center;gap:7px;font-size:.84rem;font-weight:600;}
+    .pb-dot{width:10px;height:10px;border-radius:3px;}
+    .pb-dot.answered{background:var(--green);}
+    .pb-dot.unanswered{background:#94a3b8;}
+    .pb-dot.doubted{background:var(--yellow);}
+    .progress-track{height:8px;background:var(--border);border-radius:50px;overflow:hidden;}
+    .progress-fill{height:100%;background:linear-gradient(90deg,var(--green),#34d399);border-radius:50px;transition:width .4s;}
+
+    /* tab subtes */
+    .tab-bar{background:var(--card);border:1px solid var(--border);border-radius:var(--radius);display:flex;overflow:hidden;}
+    .tab-btn{flex:1;padding:13px 10px;border:none;background:transparent;cursor:pointer;font-size:.88rem;font-weight:600;color:var(--muted);border-bottom:3px solid transparent;transition:color .2s,border-color .2s,background .2s;display:flex;flex-direction:column;align-items:center;gap:3px;}
+    .tab-btn .tab-label{font-size:.78rem;font-weight:700;text-transform:uppercase;letter-spacing:.4px;}
+    .tab-btn .tab-sub{font-size:.72rem;color:var(--muted);}
+    .tab-btn.active{color:var(--navy);border-bottom-color:var(--gold);background:rgba(240,180,41,.06);}
+    [data-theme="dark"] .tab-btn.active{color:var(--gold);}
+
+    /* question card */
+    .q-card{background:var(--card);border:1px solid var(--border);border-radius:var(--radius);overflow:hidden;}
+    .q-header{background:linear-gradient(135deg,var(--navy),var(--navy2));padding:16px 22px;display:flex;justify-content:space-between;align-items:center;}
+    .q-header .q-num{font-size:1rem;font-weight:800;color:var(--white);}
+    .q-header .q-materi{font-size:.8rem;color:rgba(255,255,255,.65);background:rgba(255,255,255,.1);padding:4px 10px;border-radius:50px;}
+    .q-body{padding:24px 22px;}
+    .q-text{font-size:1rem;line-height:1.75;color:var(--text);margin-bottom:24px;}
+    .q-image{width:100%;max-height:200px;object-fit:contain;border-radius:8px;margin-bottom:20px;border:1px solid var(--border);}
+    .options{display:flex;flex-direction:column;gap:10px;}
+    .opt{display:flex;align-items:flex-start;gap:13px;padding:13px 16px;border:2px solid var(--border);border-radius:10px;cursor:pointer;transition:border-color .2s,background .2s;user-select:none;}
+    .opt:hover{border-color:var(--navy3);background:var(--bg);}
+    .opt.selected{border-color:var(--navy);background:rgba(10,22,40,.06);}
+    .opt.selected .opt-letter{background:var(--navy);color:var(--white);}
+    .opt.correct{border-color:var(--green);background:rgba(5,150,105,.07);}
+    .opt.wrong{border-color:var(--red);background:rgba(239,68,68,.07);}
+    [data-theme="dark"] .opt.selected{background:rgba(255,255,255,.07);}
+    .opt-letter{width:30px;height:30px;min-width:30px;border-radius:7px;border:2px solid var(--border);display:flex;align-items:center;justify-content:center;font-weight:800;font-size:.88rem;color:var(--muted);transition:background .2s,color .2s,border-color .2s;}
+    .opt-text{font-size:.93rem;line-height:1.55;padding-top:3px;}
+    /* TKP scale */
+    .tkp-scale{display:flex;flex-direction:column;gap:8px;}
+    .tkp-opt{display:flex;align-items:center;gap:12px;padding:11px 14px;border:2px solid var(--border);border-radius:10px;cursor:pointer;transition:border-color .2s,background .2s;}
+    .tkp-opt:hover{border-color:var(--navy3);}
+    .tkp-opt.selected{border-color:var(--navy);background:rgba(10,22,40,.06);}
+    .tkp-score-label{font-size:.76rem;font-weight:700;padding:3px 8px;border-radius:5px;white-space:nowrap;}
+    .tkp-s1{background:#fee2e2;color:#991b1b;}
+    .tkp-s2{background:#fef3c7;color:#92400e;}
+    .tkp-s3{background:#e0f2fe;color:#0369a1;}
+    .tkp-s4{background:#dcfce7;color:#166534;}
+    .tkp-s5{background:#d1fae5;color:#065f46;}
+
+    /* nav buttons */
+    .q-footer{padding:16px 22px;border-top:1px solid var(--border);display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;}
+    .btn-nav-grp{display:flex;gap:8px;flex-wrap:wrap;}
+    .btn-action{padding:10px 20px;border-radius:9px;border:none;cursor:pointer;font-weight:700;font-size:.88rem;transition:transform .15s,box-shadow .15s;}
+    .btn-action:hover{transform:translateY(-1px);}
+    .btn-prev{background:var(--bg);border:1px solid var(--border);color:var(--text);}
+    .btn-next{background:linear-gradient(135deg,var(--navy),var(--navy3));color:var(--white);}
+    .btn-ragu{background:rgba(217,119,6,.12);border:1px solid rgba(217,119,6,.3);color:#d97706;}
+    .btn-save{background:rgba(5,150,105,.12);border:1px solid rgba(5,150,105,.3);color:#059669;}
+    .btn-submit-exam{background:linear-gradient(135deg,var(--gold),#ffe07a);color:var(--navy);font-size:.9rem;}
+
+    /* ── SIDEBAR ── */
+    .exam-sidebar{display:flex;flex-direction:column;gap:16px;position:sticky;top:82px;}
+    .sidebar-card{background:var(--card);border:1px solid var(--border);border-radius:var(--radius);padding:18px;}
+    .sidebar-card h3{font-size:.88rem;font-weight:700;color:var(--text);margin-bottom:14px;text-transform:uppercase;letter-spacing:.4px;}
+    .legend{display:flex;flex-direction:column;gap:7px;margin-bottom:14px;}
+    .legend-item{display:flex;align-items:center;gap:8px;font-size:.8rem;color:var(--muted);}
+    .legend-dot{width:14px;height:14px;border-radius:4px;}
+    .ld-grey{background:#cbd5e1;}
+    .ld-green{background:#34d399;}
+    .ld-yellow{background:#fbbf24;}
+    .num-grid{display:grid;grid-template-columns:repeat(6,1fr);gap:5px;}
+    .num-btn{width:100%;aspect-ratio:1;border:none;border-radius:7px;cursor:pointer;font-size:.82rem;font-weight:700;transition:transform .1s,box-shadow .1s;background:#e2e8f0;color:var(--muted);}
+    .num-btn:hover{transform:scale(1.08);}
+    .num-btn.answered{background:#34d399;color:#fff;}
+    .num-btn.doubted{background:#fbbf24;color:#fff;}
+    .num-btn.current{box-shadow:0 0 0 2px var(--navy),0 0 0 4px rgba(10,22,40,.2);}
+    [data-theme="dark"] .num-btn{background:#1e3a5f;color:var(--muted);}
+
+    /* ── MODAL ── */
+    .modal-backdrop{display:none;position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:500;align-items:center;justify-content:center;padding:20px;}
+    .modal-backdrop.show{display:flex;}
+    .modal{background:var(--card);border-radius:var(--radius);padding:36px 32px;max-width:460px;width:100%;box-shadow:0 20px 60px rgba(0,0,0,.3);}
+    .modal h2{font-size:1.25rem;font-weight:800;color:var(--text);margin-bottom:10px;}
+    .modal p{color:var(--muted);font-size:.93rem;line-height:1.6;margin-bottom:24px;}
+    .modal-stats{display:flex;gap:12px;margin-bottom:28px;flex-wrap:wrap;}
+    .modal-stat{flex:1;min-width:80px;background:var(--bg);border-radius:10px;padding:12px;text-align:center;}
+    .modal-stat .ms-num{font-size:1.4rem;font-weight:900;color:var(--text);}
+    .modal-stat .ms-label{font-size:.74rem;color:var(--muted);}
+    .modal-stat.green .ms-num{color:var(--green);}
+    .modal-stat.yellow .ms-num{color:var(--yellow);}
+    .modal-stat.grey .ms-num{color:var(--muted);}
+    .modal-btns{display:flex;gap:12px;flex-wrap:wrap;}
+    .btn-modal-cancel{flex:1;padding:12px;border:2px solid var(--border);border-radius:10px;background:transparent;color:var(--text);font-weight:700;cursor:pointer;font-size:.93rem;}
+    .btn-modal-submit{flex:2;padding:12px;border:none;border-radius:10px;background:linear-gradient(135deg,var(--gold),#ffe07a);color:var(--navy);font-weight:800;cursor:pointer;font-size:.93rem;}
+    .btn-modal-submit:hover{box-shadow:0 4px 20px rgba(240,180,41,.4);}
+
+    @media(max-width:640px){
+      .eh-info .eh-chip:nth-child(n+2){display:none;}
+      .btn-action{padding:9px 14px;font-size:.82rem;}
+    }
+  </style>
+</head>
+<body>
+
+<!-- HEADER -->
+<header class="exam-header">
+  <div class="exam-header-inner">
+    <div class="eh-logo">CPNS <em>Master</em> 2026</div>
+    <div class="eh-info">
+      <div class="eh-chip">
+        <span class="lbl">Peserta</span>
+        <span class="val" id="ehName">—</span>
+      </div>
+      <div class="eh-chip">
+        <span class="lbl">No. Peserta</span>
+        <span class="val" id="ehNoRef">—</span>
+      </div>
+      <div class="eh-chip">
+        <span class="lbl">Paket</span>
+        <span class="val gold" id="ehPaket">—</span>
+      </div>
+    </div>
+    <div class="timer-wrap">
+      <span class="t-icon">⏱</span>
+      <span class="timer-num" id="timerDisplay">01:40:00</span>
+    </div>
+    <button class="btn-dark-sm" onclick="toggleDark()">🌙</button>
+  </div>
+</header>
+
+<!-- LAYOUT -->
+<div class="exam-layout">
+
+  <!-- MAIN AREA -->
+  <div class="exam-main">
+
+    <!-- Progress -->
+    <div class="progress-bar-wrap">
+      <div class="pb-row">
+        <div class="pb-stat"><div class="pb-dot answered"></div><span id="cntAnswered">0</span> Dijawab</div>
+        <div class="pb-stat"><div class="pb-dot doubted"></div><span id="cntDoubted">0</span> Ragu-ragu</div>
+        <div class="pb-stat"><div class="pb-dot unanswered"></div><span id="cntUnanswered">0</span> Belum</div>
+        <div class="pb-stat" style="margin-left:auto;font-weight:700;color:var(--green)" id="pctLabel">0% selesai</div>
+      </div>
+      <div class="progress-track"><div class="progress-fill" id="progressFill" style="width:0%"></div></div>
+    </div>
+
+    <!-- Tab Bar — diisi ulang oleh JS saat init berdasarkan sub-tes yang ada -->
+    <div class="tab-bar" id="tabBar"></div>
+
+    <!-- Question Card -->
+    <div class="q-card">
+      <div class="q-header">
+        <span class="q-num" id="qNumLabel">Soal 1 dari 110</span>
+        <span class="q-materi" id="qMateriLabel">Pancasila</span>
+      </div>
+      <div class="q-body">
+        <p class="q-text" id="qText"></p>
+        <div class="options" id="optionsArea"></div>
+      </div>
+      <div class="q-footer">
+        <div class="btn-nav-grp">
+          <button class="btn-action btn-ragu" onclick="toggleDoubt()">⚠️ Tandai Ragu-ragu</button>
+          <button class="btn-action btn-save" onclick="saveAnswer()">💾 Simpan</button>
+        </div>
+        <div class="btn-nav-grp">
+          <button class="btn-action btn-prev" onclick="prevQuestion()">◀ Sebelumnya</button>
+          <button class="btn-action btn-next" onclick="nextQuestion()">Berikutnya ▶</button>
+          <button class="btn-action btn-submit-exam" onclick="showSubmitModal()">✅ Selesaikan Ujian</button>
+        </div>
+      </div>
+    </div>
+
+  </div><!-- /exam-main -->
+
+  <!-- SIDEBAR -->
+  <div class="exam-sidebar">
+    <div class="sidebar-card">
+      <h3>Keterangan Nomor</h3>
+      <div class="legend">
+        <div class="legend-item"><div class="legend-dot ld-grey"></div>Belum dijawab</div>
+        <div class="legend-item"><div class="legend-dot ld-green"></div>Sudah dijawab</div>
+        <div class="legend-item"><div class="legend-dot ld-yellow"></div>Ragu-ragu</div>
+      </div>
+      <div class="num-grid" id="numGrid"></div>
+    </div>
+  </div>
+
+</div><!-- /exam-layout -->
+
+<!-- SUBMIT MODAL -->
+<div class="modal-backdrop" id="submitModal">
+  <div class="modal">
+    <h2>🎯 Selesaikan Tryout?</h2>
+    <p>Apakah Anda yakin ingin menyelesaikan tryout? Pastikan semua soal telah Anda jawab dengan benar.</p>
+    <div class="modal-stats">
+      <div class="modal-stat green"><div class="ms-num" id="ms1">0</div><div class="ms-label">Dijawab</div></div>
+      <div class="modal-stat yellow"><div class="ms-num" id="ms2">0</div><div class="ms-label">Ragu-ragu</div></div>
+      <div class="modal-stat grey"><div class="ms-num" id="ms3">0</div><div class="ms-label">Belum</div></div>
+    </div>
+    <div class="modal-btns">
+      <button class="btn-modal-cancel" onclick="closeModal()">Kembali ke Soal</button>
+      <button class="btn-modal-submit" onclick="submitExam()">Ya, Selesaikan Ujian →</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ════════════════════════════════════
+//  DARK MODE
+// ════════════════════════════════════
+function toggleDark(){
+  const h=document.documentElement;
+  const dark=h.getAttribute('data-theme')==='dark';
+  h.setAttribute('data-theme',dark?'light':'dark');
+  document.querySelector('.btn-dark-sm').textContent=dark?'🌙':'☀️';
+}
+
+// ════════════════════════════════════
+//  QUESTION BANK — CPNS 2026 (fallback static bank, dipakai jika file eksternal tidak tersedia)
+// ════════════════════════════════════
+const BANK_STATIC = {
+  // ══════════════ TWK (30 soal) ══════════════
+  twk: [
+    // --- Pancasila (soal 1–8) ---
+    {id:1,materi:'Pancasila',
+     text:'Pancasila sebagai "dasar negara" berarti Pancasila berfungsi sebagai ...',
+     opts:['Pandangan hidup seluruh rakyat Indonesia','Norma dasar yang menjadi sumber dari segala sumber hukum negara','Kepribadian bangsa yang membedakan Indonesia dari bangsa lain','Perjanjian luhur bangsa Indonesia yang bersifat sakral','Cita-cita bangsa Indonesia yang ingin dicapai'],
+     ans:1},
+    {id:2,materi:'Pancasila',
+     text:'Rumusan Pancasila yang sah dan resmi tercantum dalam ...',
+     opts:['Pidato Bung Karno 1 Juni 1945','Piagam Jakarta 22 Juni 1945','Pembukaan UUD NRI 1945 alinea keempat','Dekrit Presiden 5 Juli 1959','Tap MPR No. III/MPR/2000'],
+     ans:2},
+    {id:3,materi:'Pancasila',
+     text:'Hubungan antara sila-sila dalam Pancasila bersifat hierarkis-piramidal, artinya ...',
+     opts:['Sila yang lebih rendah lebih penting dari sila di atasnya','Setiap sila berdiri sendiri dan tidak saling berkaitan','Sila pertama menjadi dasar dan memengaruhi sila-sila berikutnya','Sila kelima adalah yang paling utama dan mendasari semua sila','Urutan sila tidak mencerminkan tingkat kepentingan'],
+     ans:2},
+    {id:4,materi:'Pancasila',
+     text:'Pengamalan sila "Kemanusiaan yang Adil dan Beradab" dalam kehidupan bermasyarakat diwujudkan dengan ...',
+     opts:['Memaksakan kehendak mayoritas kepada minoritas','Mengakui persamaan derajat, hak, dan kewajiban sesama manusia','Mengutamakan musyawarah dalam setiap pengambilan keputusan','Mendahulukan kepentingan bangsa di atas kepentingan pribadi','Menjaga persatuan dengan tidak mempersoalkan perbedaan'],
+     ans:1},
+    {id:5,materi:'Pancasila',
+     text:'Gotong royong mencerminkan pengamalan sila Pancasila ke ...',
+     opts:['Ke-1 dan ke-2','Ke-2 dan ke-3','Ke-3 dan ke-4','Ke-4 dan ke-5','Ke-3 dan ke-5'],
+     ans:2},
+    {id:6,materi:'Pancasila',
+     text:'Tokoh yang mengusulkan nama "Pancasila" sebagai dasar negara dalam sidang BPUPKI adalah ...',
+     opts:['Mohammad Yamin','Soepomo','Soekarno','Mohammad Hatta','Ki Hajar Dewantara'],
+     ans:2},
+    {id:7,materi:'Pancasila',
+     text:'Nilai yang terkandung dalam sila "Keadilan Sosial bagi Seluruh Rakyat Indonesia" adalah ...',
+     opts:['Mewujudkan masyarakat yang makmur secara merata dan berkeadilan','Mengutamakan hak individu di atas kepentingan kolektif','Memberikan kebebasan tanpa batas kepada seluruh warga negara','Memastikan setiap warga negara memeluk agama yang sama','Menjamin kebebasan berbicara dan berpendapat'],
+     ans:0},
+    {id:8,materi:'Pancasila',
+     text:'Pancasila sebagai "pandangan hidup bangsa" (Weltanschauung) bermakna bahwa Pancasila ...',
+     opts:['Hanya berlaku bagi aparatur negara dan pejabat pemerintah','Menjadi pedoman dan petunjuk dalam kehidupan sehari-hari seluruh bangsa Indonesia','Merupakan ideologi tertutup yang tidak boleh dikembangkan','Bertentangan dengan nilai-nilai agama yang dianut rakyat','Hanya berlaku dalam bidang politik dan pemerintahan'],
+     ans:1},
+    // --- UUD 1945 (soal 9–16) ---
+    {id:9,materi:'UUD 1945',
+     text:'UUD 1945 Pasal 28H ayat (1) menyatakan setiap orang berhak hidup sejahtera lahir dan batin, bertempat tinggal, dan mendapatkan lingkungan hidup yang baik dan sehat serta berhak memperoleh pelayanan ...',
+     opts:['Hukum','Pendidikan','Kesehatan','Sosial','Ekonomi'],
+     ans:2},
+    {id:10,materi:'UUD 1945',
+     text:'Berdasarkan UUD 1945 Pasal 7, masa jabatan Presiden dan Wakil Presiden adalah ... tahun dan dapat dipilih kembali dalam jabatan yang sama hanya untuk ...',
+     opts:['4 tahun; 1 kali lagi','5 tahun; 1 kali lagi','5 tahun; 2 kali lagi','6 tahun; 1 kali lagi','4 tahun; 2 kali lagi'],
+     ans:1},
+    {id:11,materi:'UUD 1945',
+     text:'Mahkamah Konstitusi berwenang mengadili pada tingkat pertama dan terakhir yang putusannya bersifat final untuk menguji ...',
+     opts:['Peraturan Daerah terhadap Undang-Undang','Undang-Undang terhadap UUD NRI 1945','Peraturan Pemerintah terhadap Undang-Undang','Undang-Undang terhadap Ketetapan MPR','Peraturan Presiden terhadap Undang-Undang'],
+     ans:1},
+    {id:12,materi:'UUD 1945',
+     text:'Hak DPR untuk meminta keterangan kepada pemerintah mengenai kebijakan pemerintah yang penting dan strategis disebut hak ...',
+     opts:['Angket','Interpelasi','Menyatakan pendapat','Imunitas','Inisiatif'],
+     ans:1},
+    {id:13,materi:'UUD 1945',
+     text:'UUD 1945 menegaskan bahwa perekonomian nasional diselenggarakan berdasar atas demokrasi ekonomi dengan prinsip kebersamaan, efisiensi berkeadilan, berkelanjutan, berwawasan lingkungan, kemandirian, serta dengan menjaga keseimbangan kemajuan dan kesatuan ekonomi nasional. Hal ini diatur dalam Pasal ...',
+     opts:['Pasal 23','Pasal 27','Pasal 31','Pasal 33 ayat (4)','Pasal 34'],
+     ans:3},
+    {id:14,materi:'UUD 1945',
+     text:'Cabang kekuasaan kehakiman menurut UUD 1945 dilakukan oleh ...',
+     opts:['Mahkamah Agung saja','Mahkamah Konstitusi saja','Mahkamah Agung dan badan peradilan di bawahnya','Mahkamah Agung, Mahkamah Konstitusi, dan Komisi Yudisial','Mahkamah Agung dan Mahkamah Konstitusi'],
+     ans:4},
+    {id:15,materi:'UUD 1945',
+     text:'Menurut UUD 1945, kewarganegaraan Indonesia diatur dengan ...',
+     opts:['Peraturan Presiden','Peraturan Pemerintah','Undang-Undang','Ketetapan MPR','Peraturan Menteri'],
+     ans:2},
+    {id:16,materi:'UUD 1945',
+     text:'Amandemen UUD 1945 telah dilakukan sebanyak empat kali. Amandemen keempat disahkan pada tahun ...',
+     opts:['1999','2000','2001','2002','2003'],
+     ans:3},
+    // --- Bhinneka Tunggal Ika (soal 17–20) ---
+    {id:17,materi:'Bhinneka Tunggal Ika',
+     text:'Makna utama semboyan "Bhinneka Tunggal Ika" adalah ...',
+     opts:['Perbedaan agama harus diseragamkan demi persatuan','Walaupun berbeda-beda suku, agama, dan budaya, tetap satu bangsa Indonesia','Mayoritas berhak menentukan arah bangsa','Keragaman budaya merupakan hambatan bagi kemajuan','Persatuan hanya dapat dicapai jika semua warga sama'],
+     ans:1},
+    {id:18,materi:'Bhinneka Tunggal Ika',
+     text:'Prinsip Bhinneka Tunggal Ika dalam konteks kehidupan berbangsa mengandung nilai ...',
+     opts:['Toleransi, inklusivitas, dan menghargai perbedaan','Uniformitas dan penyeragaman budaya nasional','Dominasi budaya Jawa sebagai budaya nasional','Isolasi antarsuku agar tidak saling mengganggu','Persaingan antardaerah untuk maju lebih cepat'],
+     ans:0},
+    {id:19,materi:'Bhinneka Tunggal Ika',
+     text:'Kitab Sutasoma yang memuat semboyan Bhinneka Tunggal Ika ditulis pada masa kerajaan ...',
+     opts:['Sriwijaya','Singasari','Kediri','Majapahit','Mataram Kuno'],
+     ans:3},
+    {id:20,materi:'Bhinneka Tunggal Ika',
+     text:'Sikap yang bertentangan dengan semangat Bhinneka Tunggal Ika adalah ...',
+     opts:['Menghormati pemeluk agama lain','Mempelajari budaya daerah lain','Mendiskriminasi kelompok tertentu berdasarkan suku','Ikut merayakan hari besar nasional bersama','Menggunakan produk dalam negeri'],
+     ans:2},
+    // --- NKRI (soal 21–24) ---
+    {id:21,materi:'NKRI',
+     text:'Ibukota baru Indonesia yang menggantikan Jakarta secara resmi bernama ...',
+     opts:['Palangkaraya','Samarinda','Nusantara','Balikpapan','Penajam'],
+     ans:2},
+    {id:22,materi:'NKRI',
+     text:'Luas wilayah Indonesia dari Sabang sampai Merauke mencakup sekitar ... km dari barat ke timur.',
+     opts:['3.000 km','4.000 km','5.100 km','6.400 km','7.000 km'],
+     ans:2},
+    {id:23,materi:'NKRI',
+     text:'Indonesia berbatasan darat langsung dengan negara-negara berikut, KECUALI ...',
+     opts:['Malaysia','Papua Nugini','Timor Leste','Australia','Tidak ada yang dikecualikan'],
+     ans:3},
+    {id:24,materi:'NKRI',
+     text:'Undang-Undang yang mengatur tentang pembentukan peraturan perundang-undangan adalah ...',
+     opts:['UU No. 10 Tahun 2004','UU No. 12 Tahun 2011','UU No. 15 Tahun 2019','UU No. 13 Tahun 2022','Jawaban B, C, dan D semuanya benar'],
+     ans:4},
+    // --- Nasionalisme & Bela Negara (soal 25–30) ---
+    {id:25,materi:'Nasionalisme',
+     text:'Nilai bela negara yang wajib dimiliki setiap warga negara Indonesia mencakup ...',
+     opts:['Cinta tanah air, sadar berbangsa dan bernegara, yakin pada Pancasila, rela berkorban, kemampuan awal bela negara','Hanya wajib militer dan pertahanan fisik','Semangat kedaerahan yang kuat','Penolakan terhadap pengaruh budaya asing','Kepatuhan mutlak kepada penguasa'],
+     ans:0},
+    {id:26,materi:'Nasionalisme',
+     text:'Ancaman terhadap NKRI yang bersifat non-militer adalah ...',
+     opts:['Invasi militer negara asing','Pemberontakan bersenjata','Radikalisme, terorisme, dan proxy war','Sabotase fasilitas militer','Pengeboman infrastruktur negara'],
+     ans:2},
+    {id:27,materi:'Nasionalisme',
+     text:'Penggunaan produk dalam negeri merupakan wujud bela negara di bidang ...',
+     opts:['Pertahanan','Ekonomi','Hukum','Sosial budaya','Politik'],
+     ans:1},
+    {id:28,materi:'Nasionalisme',
+     text:'Wawasan Nusantara sebagai geopolitik Indonesia mengandung makna bahwa ...',
+     opts:['Indonesia hanya memiliki kedaulatan di wilayah daratan','Wilayah laut, darat, dan udara Indonesia merupakan satu kesatuan yang utuh','Indonesia dapat melepaskan wilayah kepulauan terluar','Setiap pulau memiliki kedaulatan yang terpisah','Indonesia tidak memiliki kedaulatan atas wilayah udara'],
+     ans:1},
+    {id:29,materi:'Nasionalisme',
+     text:'Peran ASN dalam menjaga keutuhan NKRI diwujudkan melalui ...',
+     opts:['Menjadi anggota partai politik tertentu','Netral dalam politik, profesional, dan melayani semua warga tanpa diskriminasi','Mendukung kebijakan atasan tanpa mempertimbangkan dampak','Menolak penugasan ke daerah terpencil','Mengutamakan kepentingan daerah asal'],
+     ans:1},
+    {id:30,materi:'Nasionalisme',
+     text:'Proklamasi kemerdekaan Indonesia pada 17 Agustus 1945 dibacakan oleh Soekarno-Hatta di ...',
+     opts:['Istana Merdeka Jakarta','Lapangan Ikada Jakarta','Jalan Pegangsaan Timur No. 56 Jakarta','Gedung Volksraad Jakarta','Lapangan Banteng Jakarta'],
+     ans:2},
+  ],
+
+  // ══════════════ TIU (35 soal) ══════════════
+  tiu: [
+    // --- Sinonim (soal 31–33) ---
+    {id:31,materi:'Verbal – Sinonim',
+     text:'SINONIM kata "AMBIGU" adalah ...',
+     opts:['Jelas','Tegas','Mendua/bermakna ganda','Pasti','Terang'],
+     ans:2},
+    {id:32,materi:'Verbal – Sinonim',
+     text:'Kata yang paling mendekati makna "REKONSILIASI" adalah ...',
+     opts:['Permusuhan','Perdamaian kembali','Pemisahan','Persaingan','Perpecahan'],
+     ans:1},
+    {id:33,materi:'Verbal – Sinonim',
+     text:'SINONIM kata "EFISIEN" adalah ...',
+     opts:['Boros','Hemat dan tepat guna','Lambat','Berlebihan','Tidak teratur'],
+     ans:1},
+    // --- Antonim (soal 34–36) ---
+    {id:34,materi:'Verbal – Antonim',
+     text:'ANTONIM kata "PROGRESIF" adalah ...',
+     opts:['Maju','Berkembang','Stagnan/mandek','Modern','Inovatif'],
+     ans:2},
+    {id:35,materi:'Verbal – Antonim',
+     text:'ANTONIM kata "KONKRET" adalah ...',
+     opts:['Nyata','Abstrak','Jelas','Pasti','Terlihat'],
+     ans:1},
+    {id:36,materi:'Verbal – Antonim',
+     text:'ANTONIM kata "INTROVERT" adalah ...',
+     opts:['Pemalu','Pendiam','Tertutup','Ekstrovert','Sensitif'],
+     ans:3},
+    // --- Analogi (soal 37–39) ---
+    {id:37,materi:'Verbal – Analogi',
+     text:'DOKTER : PASIEN = GURU : ...',
+     opts:['Rumah sakit','Murid','Sekolah','Pelajaran','Papan tulis'],
+     ans:1},
+    {id:38,materi:'Verbal – Analogi',
+     text:'LAPAR : MAKAN = HAUS : ...',
+     opts:['Tidur','Minum','Makan','Diam','Beristirahat'],
+     ans:1},
+    {id:39,materi:'Verbal – Analogi',
+     text:'KUCING : MEONG = ANJING : ...',
+     opts:['Embik','Moo','Guk-guk','Kukuruyuk','Hehe'],
+     ans:2},
+    // --- Numerik Aritmatika (soal 40–44) ---
+    {id:40,materi:'Numerik – Aritmatika',
+     text:'Jika 5x − 3 = 2x + 12, maka nilai x adalah ...',
+     opts:['3','4','5','6','7'],
+     ans:2},
+    {id:41,materi:'Numerik – Aritmatika',
+     text:'Sebuah keran mengisi bak mandi dalam 12 menit. Keran kedua mengisinya dalam 18 menit. Jika kedua keran dibuka bersamaan, berapa menit waktu yang dibutuhkan?',
+     opts:['6,5 menit','7,2 menit','7,5 menit','8 menit','9 menit'],
+     ans:1},
+    {id:42,materi:'Numerik – Aritmatika',
+     text:'Harga buku Rp 80.000 didiskon 25%, kemudian harganya naik 10%. Harga akhir buku tersebut adalah ...',
+     opts:['Rp 60.000','Rp 62.000','Rp 64.000','Rp 66.000','Rp 68.000'],
+     ans:3},
+    {id:43,materi:'Numerik – Aritmatika',
+     text:'Sebuah mobil menempuh jarak 240 km dalam waktu 3 jam. Jika kecepatan ditingkatkan 20 km/jam, waktu yang dibutuhkan menjadi ...',
+     opts:['2 jam 24 menit','2 jam 30 menit','2 jam 40 menit','2 jam 45 menit','3 jam'],
+     ans:0},
+    {id:44,materi:'Numerik – Aritmatika',
+     text:'Rata-rata nilai 8 siswa adalah 75. Ketika 2 siswa baru bergabung dengan nilai 85 dan 90, rata-rata baru adalah ...',
+     opts:['77,5','78','78,5','79','79,5'],
+     ans:0, discuss:'Total nilai 8 siswa = 8×75 = 600. Tambah nilai 85+90 = 175. Total 10 siswa = 775. Rata-rata baru = 775÷10 = 77,5.'},
+    // --- Deret Angka (soal 45–48) ---
+    {id:45,materi:'Numerik – Deret',
+     text:'Lanjutkan deret: 3, 6, 11, 18, 27, ...',
+     opts:['35','36','38','40','42'],
+     ans:2},
+    {id:46,materi:'Numerik – Deret',
+     text:'Lanjutkan deret: 2, 6, 18, 54, 162, ...',
+     opts:['324','486','540','648','972'],
+     ans:1},
+    {id:47,materi:'Numerik – Deret',
+     text:'Lanjutkan deret: 100, 95, 85, 70, 50, ...',
+     opts:['20','25','30','35','40'],
+     ans:1},
+    {id:48,materi:'Numerik – Deret',
+     text:'Lanjutkan deret: 1, 4, 9, 16, 25, ...',
+     opts:['30','34','36','40','49'],
+     ans:2},
+    // --- Perbandingan & Persen (soal 49–51) ---
+    {id:49,materi:'Numerik – Perbandingan',
+     text:'Perbandingan gaji A : B = 3 : 5. Jika gaji B adalah Rp 2.500.000, maka gaji A adalah ...',
+     opts:['Rp 1.200.000','Rp 1.500.000','Rp 1.800.000','Rp 2.000.000','Rp 2.100.000'],
+     ans:1},
+    {id:50,materi:'Numerik – Persen',
+     text:'Sebuah instansi memiliki 400 pegawai. Jika 35% adalah perempuan, berapa jumlah pegawai laki-laki?',
+     opts:['120','140','240','260','280'],
+     ans:3},
+    {id:51,materi:'Numerik – Persen',
+     text:'Toko A menjual barang seharga Rp 120.000 dengan keuntungan 20% dari harga beli. Harga beli barang tersebut adalah ...',
+     opts:['Rp 90.000','Rp 95.000','Rp 96.000','Rp 100.000','Rp 105.000'],
+     ans:3},
+    // --- Logika (soal 52–56) ---
+    {id:52,materi:'Analitik – Logika',
+     text:'Semua pegawai negeri adalah warga negara Indonesia. Budi adalah pegawai negeri. Kesimpulan yang tepat adalah ...',
+     opts:['Budi bukan warga negara Indonesia','Budi adalah warga negara Indonesia','Semua warga negara Indonesia adalah pegawai negeri','Budi mungkin bukan warga negara Indonesia','Tidak dapat disimpulkan'],
+     ans:1},
+    {id:53,materi:'Analitik – Logika',
+     text:'Jika hari hujan, maka jalanan basah. Jalanan tidak basah. Kesimpulan yang tepat adalah ...',
+     opts:['Hari hujan','Hari tidak hujan','Mungkin hari hujan','Jalanan selalu basah','Tidak dapat disimpulkan'],
+     ans:1},
+    {id:54,materi:'Analitik – Logika',
+     text:'Di sebuah kantor ada 5 pegawai: A, B, C, D, E. A lebih tua dari B. C lebih muda dari D. E lebih tua dari A. D lebih muda dari B. Urutan dari yang termuda ke tertua adalah ...',
+     opts:['D, C, B, A, E','C, D, B, A, E','D, C, A, B, E','C, D, A, B, E','D, B, C, A, E'],
+     ans:0},
+    {id:55,materi:'Analitik – Logika',
+     text:'Pernyataan: "Jika seseorang rajin belajar, maka ia akan lulus ujian." Seseorang tidak lulus ujian. Dapat disimpulkan ...',
+     opts:['Ia pasti rajin belajar','Ia pasti tidak rajin belajar','Mungkin ia rajin belajar','Ia rajin belajar tapi tidak beruntung','Tidak ada kesimpulan yang dapat diambil'],
+     ans:1},
+    {id:56,materi:'Analitik – Logika',
+     text:'Doni lebih tinggi dari Eko. Fajar lebih pendek dari Eko. Siapakah yang paling pendek?',
+     opts:['Doni','Eko','Fajar','Doni dan Eko sama tinggi','Tidak dapat ditentukan'],
+     ans:2},
+    // --- Spasial / Figural (soal 57–60) ---
+    {id:57,materi:'Figural – Deret',
+     text:'Lanjutkan pola deret angka: 2, 3, 5, 8, 13, 21, ...',
+     opts:['29','31','33','34','35'],
+     ans:3},
+    {id:58,materi:'Figural – Deret',
+     text:'Deret: 81, 27, 9, 3, 1, ... Bilangan berikutnya adalah ...',
+     opts:['1/2','1/3','1/4','1/6','0'],
+     ans:1},
+    {id:59,materi:'Figural – Pola',
+     text:'Jika pola +3, ×2 diterapkan berulang mulai dari 1: 1, 4, 8, 11, 22, 25, ..., maka bilangan berikutnya adalah ...',
+     opts:['28','48','50','52','55'],
+     ans:2},
+    {id:60,materi:'Figural – Deret',
+     text:'Lanjutkan deret: 5, 10, 20, 40, 80, ...',
+     opts:['100','120','140','160','200'],
+     ans:3},
+    // --- Peluang & Statistik (soal 61–65) ---
+    {id:61,materi:'Numerik – Peluang',
+     text:'Sebuah dadu dilempar sekali. Peluang muncul angka prima adalah ...',
+     opts:['1/6','2/6','3/6','4/6','5/6'],
+     ans:2},
+    {id:62,materi:'Numerik – Statistik',
+     text:'Data nilai ujian: 70, 75, 80, 80, 85, 90, 90, 90, 95. Modus dari data tersebut adalah ...',
+     opts:['80','85','88','90','95'],
+     ans:3},
+    {id:63,materi:'Numerik – Statistik',
+     text:'Median dari data: 12, 7, 15, 10, 8, 14, 9 adalah ...',
+     opts:['9','10','11','12','14'],
+     ans:1},
+    {id:64,materi:'Numerik – Peluang',
+     text:'Dari 5 orang akan dipilih 2 orang sebagai ketua dan wakil ketua. Banyaknya cara pemilihan adalah ...',
+     opts:['10','15','20','25','30'],
+     ans:2},
+    {id:65,materi:'Numerik – Aritmatika',
+     text:'Sebuah pekerjaan dapat diselesaikan oleh 8 orang dalam 15 hari. Jika ditambah 4 orang lagi, berapa hari pekerjaan selesai?',
+     opts:['8 hari','10 hari','12 hari','14 hari','16 hari'],
+     ans:1},
+  ],
+
+  // ══════════════ TKP (45 soal) ══════════════
+  tkp: [
+    // --- Pelayanan Publik (soal 66–75) ---
+    {id:66,materi:'Pelayanan Publik',tkp:true,
+     text:'Seorang warga datang ke kantor Anda dengan membawa berkas yang tidak lengkap untuk mengurus KTP. Warga tersebut sudah datang jauh dari luar kota. Apa yang Anda lakukan?',
+     opts:['Langsung menolak dan menyuruh melengkapi berkas terlebih dahulu','Membantu warga memahami berkas apa yang kurang dan memberikan solusi alternatif agar perjalanannya tidak sia-sia','Menerima berkas apa adanya untuk menghindari konflik','Menyuruh warga menghubungi hotline dan pergi','Memproses sebagian berkas sambil menunggu warga melengkapi sisanya tanpa memberikan informasi jelas'],
+     scores:[1,5,2,1,3]},
+    {id:67,materi:'Pelayanan Publik',tkp:true,
+     text:'Atasan Anda meminta Anda memproses surat rekomendasi untuk kerabatnya terlebih dahulu sebelum pemohon lain yang sudah antre lebih lama. Apa yang Anda lakukan?',
+     opts:['Langsung mematuhi perintah atasan tanpa mempertimbangkan hal lain','Menolak dan menjelaskan bahwa proses harus sesuai antrean demi keadilan layanan','Diam dan melakukan perintah atasan secara diam-diam','Melapor kepada rekan kerja dan membicarakannya secara informal','Mematuhi atasan karena takut terkena sanksi'],
+     scores:[1,5,1,2,1]},
+    {id:68,materi:'Pelayanan Publik',tkp:true,
+     text:'Anda menemukan bahwa sistem informasi pelayanan di kantor Anda sudah usang dan memperlambat layanan kepada masyarakat. Langkah yang paling tepat adalah ...',
+     opts:['Diam saja karena pengadaan sistem bukan tanggung jawab Anda','Mengeluh kepada rekan kerja tentang kondisi tersebut','Menyusun laporan dan rekomendasi perbaikan sistem secara tertulis kepada atasan','Langsung membeli software baru menggunakan anggaran sendiri','Mengabaikan karena perubahan membutuhkan waktu lama'],
+     scores:[1,2,5,1,1]},
+    {id:69,materi:'Pelayanan Publik',tkp:true,
+     text:'Saat jam kerja, Anda menerima telepon pribadi yang cukup penting dari keluarga. Di sisi lain, ada masyarakat yang mengantre untuk dilayani. Apa yang Anda lakukan?',
+     opts:['Mengangkat telepon dan berbicara selama perlu karena itu urusan keluarga','Mengabaikan telepon dan melayani masyarakat terlebih dahulu, kemudian menghubungi kembali','Meninggalkan antrean untuk menerima telepon di tempat lain dalam waktu singkat','Meminta rekan menggantikan Anda melayani antrian sementara menerima telepon sebentar','Meminta masyarakat menunggu tanpa penjelasan dan menerima telepon'],
+     scores:[1,5,3,4,2]},
+    {id:70,materi:'Pelayanan Publik',tkp:true,
+     text:'Anda mendapati rekan kerja Anda meminta imbalan kepada warga yang sedang mengurus izin usaha. Sikap Anda adalah ...',
+     opts:['Diam saja karena itu urusan rekan Anda','Ikut meminta imbalan karena sudah menjadi kebiasaan','Langsung menegur rekan dan mengingatkan aturan larangan gratifikasi','Melapor secara resmi kepada atasan atau unit pengawas internal','Menghindari situasi tersebut dan berpura-pura tidak melihat'],
+     scores:[1,1,4,5,1]},
+    {id:71,materi:'Pelayanan Publik',tkp:true,
+     text:'Seorang pemohon menghubungi Anda secara personal di luar jam kantor untuk mempercepat proses perizinan. Sikap Anda adalah ...',
+     opts:['Membantu karena kasihan melihat kondisinya','Menolak dengan sopan dan meminta pemohon mengikuti prosedur resmi di jam kerja','Membantu asalkan ada imbalan yang sepadan','Memblokir kontak pemohon karena mengganggu waktu pribadi','Menerima permintaan namun memperlambat proses orang lain'],
+     scores:[2,5,1,1,1]},
+    {id:72,materi:'Pelayanan Publik',tkp:true,
+     text:'Anda ditempatkan di unit pelayanan yang sangat sibuk dengan volume pekerjaan tinggi. Kondisi ini membuat Anda merasa kelelahan. Yang paling tepat Anda lakukan adalah ...',
+     opts:['Mengundurkan diri karena tidak sanggup','Tetap bekerja keras dan mencari cara efisien, serta menyampaikan kondisi kepada atasan secara santun','Menurunkan standar kualitas kerja agar beban berkurang','Izin sakit secara rutin untuk mengurangi beban','Membiarkan pekerjaan menumpuk'],
+     scores:[1,5,2,1,1]},
+    {id:73,materi:'Pelayanan Publik',tkp:true,
+     text:'Masyarakat memberikan ulasan negatif tentang layanan kantor Anda di media sosial. Sikap terbaik instansi adalah ...',
+     opts:['Mengabaikan karena itu hanya opini di internet','Memblokir akun yang memberikan ulasan negatif','Merespons secara profesional, mengakui kekurangan, dan menyampaikan langkah perbaikan','Menyalahkan masyarakat karena tidak memahami prosedur','Meminta rekan untuk membanjiri komentar positif palsu'],
+     scores:[1,1,5,1,1]},
+    {id:74,materi:'Pelayanan Publik',tkp:true,
+     text:'Seorang warga berkebutuhan khusus (penyandang disabilitas) kesulitan mengakses layanan di kantor Anda karena fasilitas tidak memadai. Yang paling tepat Anda lakukan adalah ...',
+     opts:['Menyarankan warga datang di waktu lain yang lebih sepi','Membantu secara langsung dan melaporkan kondisi fasilitas kepada pihak berwenang untuk diperbaiki','Memberitahu warga bahwa itu di luar kemampuan kantor','Meminta warga menghubungi kantor lain yang lebih lengkap fasilitasnya','Mengabaikan karena tidak ada anggaran perbaikan'],
+     scores:[2,5,1,1,1]},
+    {id:75,materi:'Pelayanan Publik',tkp:true,
+     text:'Kantor Anda menerapkan sistem antrean online, namun banyak warga lanjut usia yang tidak bisa menggunakannya. Respons terbaik adalah ...',
+     opts:['Tetap memaksa semua warga menggunakan sistem online','Menyediakan pendamping atau jalur khusus bagi warga yang kesulitan menggunakan teknologi','Melarang warga lanjut usia datang tanpa reservasi online','Membiarkan mereka datang tanpa dilayani','Mengalihkan mereka ke kantor cabang lain'],
+     scores:[1,5,1,1,1]},
+    // --- Jejaring Kerja (soal 76–82) ---
+    {id:76,materi:'Jejaring Kerja',tkp:true,
+     text:'Anda ditugaskan dalam tim lintas divisi untuk proyek besar. Rekan dari divisi lain memiliki pendekatan yang berbeda dengan Anda. Sikap Anda adalah ...',
+     opts:['Memaksakan pendekatan Anda karena yakin lebih baik','Mendiskusikan perbedaan secara terbuka dan mencari solusi terbaik bersama','Mengikuti semua keinginan rekan tanpa menyampaikan pendapat','Menghindari diskusi dan bekerja sendiri','Mengadu kepada atasan agar mendukung pendekatan Anda'],
+     scores:[2,5,2,1,1]},
+    {id:77,materi:'Jejaring Kerja',tkp:true,
+     text:'Rekan kerja Anda mengalami kesulitan menyelesaikan tugas karena kurang menguasai bidang tertentu, padahal Anda memiliki keahlian di sana. Apa yang Anda lakukan?',
+     opts:['Membiarkan karena itu bukan tanggung jawab Anda','Menawarkan bantuan dan berbagi pengetahuan secara sukarela','Melapor ke atasan bahwa rekan Anda tidak kompeten','Menggunakan kesempatan ini untuk mendapatkan penilaian lebih baik dari atasan','Menyelesaikan tugasnya tanpa sepengetahuannya'],
+     scores:[1,5,1,1,2]},
+    {id:78,materi:'Jejaring Kerja',tkp:true,
+     text:'Ada konflik antara dua rekan kerja yang memengaruhi produktivitas tim. Sebagai anggota tim, sikap Anda adalah ...',
+     opts:['Memihak salah satu rekan yang lebih dekat','Menghindari situasi dan berpura-pura tidak tahu','Menjadi mediator yang netral dan mendorong penyelesaian konflik secara damai','Melaporkan langsung ke HRD tanpa mencoba menyelesaikan secara internal','Mengadu domba keduanya agar konflik cepat selesai'],
+     scores:[1,1,5,3,1]},
+    {id:79,materi:'Jejaring Kerja',tkp:true,
+     text:'Anda diundang dalam rapat yang membahas isu di luar spesialisasi Anda. Sikap terbaik adalah ...',
+     opts:['Diam saja karena tidak menguasai topik','Aktif mendengarkan dan memberikan kontribusi sesuai kapasitas yang dimiliki','Keluar dari rapat karena tidak relevan','Berdebat meskipun tidak memahami isu','Tidur atau bermain HP karena tidak berkepentingan'],
+     scores:[2,5,1,1,1]},
+    {id:80,materi:'Jejaring Kerja',tkp:true,
+     text:'Pimpinan Anda memberikan apresiasi terhadap pencapaian tim, namun tidak menyebut kontribusi Anda secara spesifik. Reaksi Anda adalah ...',
+     opts:['Marah dan mengadu ke pimpinan yang lebih tinggi','Protes terbuka di depan rekan-rekan','Menerima dengan lapang dada dan terus berkontribusi dengan sepenuh hati','Mengurangi kontribusi di proyek berikutnya','Memboikot kegiatan tim'],
+     scores:[1,1,5,1,1]},
+    {id:81,materi:'Jejaring Kerja',tkp:true,
+     text:'Anda mendapat informasi bahwa salah satu rekan kerja menyebarkan informasi negatif tentang Anda kepada atasan. Sikap Anda adalah ...',
+     opts:['Membalas dengan menyebarkan informasi negatif tentang rekan tersebut','Mengkonfrontasi rekan tersebut secara emosional di depan umum','Mendekati rekan tersebut secara pribadi untuk klarifikasi dan menjaga hubungan profesional','Langsung melapor ke atasan tanpa verifikasi','Mengabaikan sepenuhnya dan membiarkan situasi memburuk'],
+     scores:[1,1,5,2,1]},
+    {id:82,materi:'Jejaring Kerja',tkp:true,
+     text:'Anda diminta mewakili instansi dalam forum kerja sama dengan instansi lain. Persiapan terbaik adalah ...',
+     opts:['Datang tanpa persiapan dan berharap situasi berjalan lancar','Mempelajari profil instansi mitra, agenda forum, dan mempersiapkan materi yang relevan','Mendelegasikan kepada rekan junior','Hanya menghadiri tanpa memberikan kontribusi','Meminta atasan hadir menggantikan Anda'],
+     scores:[1,5,2,1,1]},
+    // --- Sosial Kultural (soal 83–89) ---
+    {id:83,materi:'Sosial Kultural',tkp:true,
+     text:'Anda bekerja di daerah baru yang memiliki budaya berbeda dari daerah asal Anda. Sikap adaptif yang tepat adalah ...',
+     opts:['Mempertahankan kebiasaan asal dan enggan beradaptasi','Mempelajari dan menghormati budaya setempat sambil tetap menjaga nilai-nilai diri','Memaksakan budaya daerah asal kepada lingkungan baru','Menghindari semua interaksi dengan masyarakat setempat','Menganggap budaya setempat lebih rendah'],
+     scores:[1,5,1,1,1]},
+    {id:84,materi:'Sosial Kultural',tkp:true,
+     text:'Rekan kerja Anda merayakan hari raya keagamaannya. Sebagai teman, sikap Anda adalah ...',
+     opts:['Mengabaikan karena berbeda agama','Memberikan ucapan selamat sebagai bentuk toleransi dan menghormati kepercayaannya','Menolak karena dianggap mendukung agama lain','Mempermasalahkan perayaan tersebut di kantor','Melapor ke atasan bahwa rekan Anda merayakan hal yang tidak sesuai'],
+     scores:[1,5,1,1,1]},
+    {id:85,materi:'Sosial Kultural',tkp:true,
+     text:'Di komunitas tempat Anda tinggal ada warga baru dari suku yang berbeda yang belum mengenal adat setempat. Yang paling tepat Anda lakukan adalah ...',
+     opts:['Mengisolasinya agar tidak mengganggu adat','Menjelaskan adat dengan ramah dan memperkenalkannya kepada warga lain','Membicarakannya secara negatif kepada tetangga','Mengusirnya dari komunitas','Membiarkan ia belajar sendiri dari pengalaman buruk'],
+     scores:[1,5,1,1,1]},
+    {id:86,materi:'Sosial Kultural',tkp:true,
+     text:'Instansi Anda berencana mengadakan acara budaya untuk mempererat kerukunan antar pegawai dari berbagai daerah. Kontribusi Anda adalah ...',
+     opts:['Menolak karena tidak berminat dengan budaya daerah lain','Aktif berpartisipasi dan mendukung acara tersebut sebagai bentuk kebanggaan keberagaman','Hanya hadir tanpa kontribusi','Mengkritik budaya daerah lain yang ditampilkan','Hanya mempromosikan budaya daerah sendiri'],
+     scores:[1,5,2,1,1]},
+    {id:87,materi:'Sosial Kultural',tkp:true,
+     text:'Anda menemukan bahwa kebijakan instansi tidak mempertimbangkan kebutuhan kelompok masyarakat tertentu (misalnya penyandang disabilitas). Yang paling tepat adalah ...',
+     opts:['Diam karena bukan urusan Anda','Menyampaikan masukan kepada pengambil kebijakan melalui jalur yang tepat','Langsung mengubah kebijakan sesuai pemahaman sendiri','Memprotes secara terbuka di media sosial','Menolak menjalankan kebijakan tersebut'],
+     scores:[1,5,2,2,1]},
+    {id:88,materi:'Sosial Kultural',tkp:true,
+     text:'Ada isu SARA yang beredar di grup percakapan kantor. Sikap terbaik Anda adalah ...',
+     opts:['Menyebarkan ulang informasi tersebut karena menarik','Diam dan tidak mengambil tindakan apapun','Merespons dengan bijak, mengklarifikasi informasi keliru, dan mengajak fokus pada pekerjaan','Mengancam pengirim agar menghapus pesan','Keluar dari grup percakapan'],
+     scores:[1,1,5,1,2]},
+    {id:89,materi:'Sosial Kultural',tkp:true,
+     text:'Anda mengetahui bahwa di lingkungan kerja Anda ada diskriminasi terhadap pegawai berdasarkan latar belakang daerah asal. Yang paling tepat Anda lakukan adalah ...',
+     opts:['Mengikuti arus dan melakukan hal yang sama','Melapor kepada atasan atau unit yang menangani kepegawaian','Diam saja agar tidak dianggap terlalu sensitif','Membicarakan kepada rekan kerja saja','Mengabaikan karena tidak memengaruhi pekerjaan Anda'],
+     scores:[1,5,1,2,1]},
+    // --- TIK (soal 90–94) ---
+    {id:90,materi:'TIK',tkp:true,
+     text:'Anda mendapat email mencurigakan yang meminta Anda mengklik tautan dan memasukkan data login akun pemerintahan. Langkah paling tepat adalah ...',
+     opts:['Mengklik tautan dan mengisi data login agar tidak diblokir','Mengabaikan email tanpa tindakan apapun','Melaporkan email tersebut ke tim IT instansi dan tidak mengklik tautan','Memforward email ke seluruh rekan kerja sebagai informasi','Menghapus email dan menghapus akun email Anda'],
+     scores:[1,2,5,1,1]},
+    {id:91,materi:'TIK',tkp:true,
+     text:'Instansi Anda sedang beralih ke sistem digital baru untuk pengelolaan data. Anda merasa kurang mahir dengan sistem baru tersebut. Yang paling tepat Anda lakukan adalah ...',
+     opts:['Menolak menggunakan sistem baru karena lebih nyaman dengan cara lama','Mengikuti pelatihan yang disediakan dan aktif belajar mandiri','Meminta rekan menginput semua data untuk Anda','Mengabaikan sistem baru dan tetap menggunakan cara manual','Pura-pura mahir padahal tidak mengerti'],
+     scores:[1,5,2,1,1]},
+    {id:92,materi:'TIK',tkp:true,
+     text:'Anda menemukan kebocoran data pegawai di sistem informasi kantor Anda. Langkah pertama yang harus Anda lakukan adalah ...',
+     opts:['Diam saja agar tidak menimbulkan kepanikan','Langsung mempublikasikan informasi kebocoran ke media sosial','Segera melaporkan kepada tim IT dan atasan untuk penanganan segera','Mengunduh data tersebut untuk analisis pribadi','Menunggu hingga ada orang lain yang melaporkan lebih dulu'],
+     scores:[1,1,5,1,1]},
+    {id:93,materi:'TIK',tkp:true,
+     text:'Rekan kerja Anda meminjam kata sandi akun sistem pemerintahan Anda dengan alasan akunnya sedang diproses. Sikap Anda adalah ...',
+     opts:['Meminjamkan karena kasihan','Memberikan kata sandi dengan syarat tidak disalahgunakan','Menolak dengan tegas dan menyarankan rekan menghubungi admin untuk akun sementara','Meminjamkan asalkan dilakukan di depan Anda','Melaporkan rekan ke atasan karena meminta kata sandi'],
+     scores:[1,1,5,3,2]},
+    {id:94,materi:'TIK',tkp:true,
+     text:'Anda diminta membuat laporan bulanan dalam format yang belum pernah Anda gunakan sebelumnya. Yang paling tepat Anda lakukan adalah ...',
+     opts:['Menolak karena tidak mengenal formatnya','Mempelajari format tersebut secara mandiri dan meminta panduan kepada rekan yang berpengalaman','Membuat laporan dengan format lama yang sudah biasa','Meminta rekan membuatkan seluruh laporan','Melewatkan batas waktu pengumpulan laporan'],
+     scores:[1,5,3,1,1]},
+    // --- Integritas & Anti Korupsi (soal 95–101) ---
+    {id:95,materi:'Integritas',tkp:true,
+     text:'Anda mengetahui bahwa seorang rekan memanipulasi laporan keuangan untuk menutupi kekurangan anggaran. Sikap Anda adalah ...',
+     opts:['Diam saja karena itu urusan rekan Anda','Ikut serta menutup-nutupi agar masalah tidak meluas','Melaporkan temuan tersebut kepada atasan atau unit pengawas internal secara resmi','Membicarakannya kepada rekan kerja lain','Mengancam rekan tersebut dengan informasi yang Anda ketahui'],
+     scores:[1,1,5,2,1]},
+    {id:96,materi:'Integritas',tkp:true,
+     text:'Anda mendapatkan hadiah mahal dari rekanan yang proyeknya sedang Anda kerjakan. Langkah paling tepat adalah ...',
+     opts:['Menerima karena itu tanda persahabatan','Menerima namun tidak membicarakannya kepada siapapun','Menolak dengan sopan dan menjelaskan aturan larangan gratifikasi','Menerima dan melaporkan ke unit pengawas internal','Menerima lalu menyumbangkan ke amal agar tidak berdosa'],
+     scores:[1,1,5,4,2]},
+    {id:97,materi:'Integritas',tkp:true,
+     text:'Anda menemukan peluang untuk memperkaya diri dengan sedikit memanipulasi data yang tidak akan ketahuan. Sikap Anda adalah ...',
+     opts:['Memanfaatkan peluang tersebut','Menolak karena bertentangan dengan nilai integritas sebagai ASN','Menolak karena takut ketahuan','Mempertimbangkan dengan melihat besarnya keuntungan','Mendiskusikan dengan rekan terpercaya'],
+     scores:[1,5,3,1,1]},
+    {id:98,materi:'Integritas',tkp:true,
+     text:'Atasan meminta Anda menandatangani laporan yang isinya tidak sesuai dengan kondisi sebenarnya. Respons terbaik adalah ...',
+     opts:['Menandatangani karena perintah atasan adalah kewajiban','Menandatangani sambil mencatat keberatan secara tertulis','Menolak menandatangani dan menyampaikan keberatan secara profesional kepada atasan','Menandatangani agar tidak kehilangan jabatan','Meminta rekan lain menandatanganinya'],
+     scores:[1,2,5,1,1]},
+    {id:99,materi:'Integritas',tkp:true,
+     text:'Dalam proses pengadaan barang, Anda menemukan indikasi persekongkolan yang merugikan negara. Yang tepat Anda lakukan adalah ...',
+     opts:['Diam karena tidak ingin terlibat masalah','Mengumpulkan bukti secara cermat dan melaporkan kepada atasan atau KPK/APIP','Membicarakannya di media sosial agar viral','Menghadang proses pengadaan secara sepihak','Memanfaatkan situasi untuk keuntungan pribadi'],
+     scores:[1,5,2,1,1]},
+    {id:100,materi:'Integritas',tkp:true,
+     text:'Anda dihadapkan pada pilihan: menyelesaikan pekerjaan dengan cara cepat namun melanggar prosedur, atau lambat namun sesuai prosedur. Pilihan Anda adalah ...',
+     opts:['Memilih cara cepat karena hasil yang penting','Memilih cara sesuai prosedur meskipun lebih lama','Mencari jalan tengah dengan melanggar sebagian prosedur','Bertanya kepada rekan apakah pernah melanggar prosedur','Menunda pekerjaan hingga ada solusi lain'],
+     scores:[1,5,2,2,1]},
+    {id:101,materi:'Integritas',tkp:true,
+     text:'Seorang wartawan menghubungi Anda secara personal untuk mendapatkan informasi internal instansi yang belum dipublikasikan. Sikap Anda adalah ...',
+     opts:['Memberikan informasi karena ingin diliput media','Menolak dan mengarahkan wartawan ke unit humas resmi instansi','Memberikan sebagian informasi yang dianggap tidak penting','Meminta imbalan sebelum memberikan informasi','Memblokir wartawan tersebut tanpa penjelasan'],
+     scores:[1,5,2,1,1]},
+    // --- Semangat Berprestasi & Pengembangan Diri (soal 102–110) ---
+    {id:102,materi:'Semangat Berprestasi',tkp:true,
+     text:'Target kerja Anda tidak tercapai di bulan ini karena berbagai hambatan. Sikap Anda bulan berikutnya adalah ...',
+     opts:['Menyalahkan kondisi eksternal dan menyerah','Menganalisis penyebab kegagalan dan membuat rencana perbaikan yang lebih baik','Menurunkan target agar lebih mudah dicapai','Mengabaikan evaluasi dan mengulang cara yang sama','Meminta atasan menurunkan target'],
+     scores:[1,5,2,1,1]},
+    {id:103,materi:'Semangat Berprestasi',tkp:true,
+     text:'Anda mendapat kesempatan mengikuti pelatihan di luar jam kerja yang sangat relevan dengan bidang tugas. Sikap Anda adalah ...',
+     opts:['Menolak karena itu di luar jam kerja','Mengikuti pelatihan dengan antusias karena bermanfaat bagi pengembangan kompetensi','Mengikuti hanya jika ada tunjangan tambahan','Mengikuti karena dipaksa atasan','Mendaftarkan rekan kerja lain agar tidak repot'],
+     scores:[1,5,2,2,1]},
+    {id:104,materi:'Semangat Berprestasi',tkp:true,
+     text:'Anda memiliki ide inovatif untuk meningkatkan efisiensi proses kerja di unit Anda. Langkah terbaik adalah ...',
+     opts:['Menyimpan ide untuk diri sendiri agar diakui sebagai inovasi pribadi','Menyampaikan ide kepada atasan dan tim secara terstruktur untuk dikaji bersama','Langsung menerapkan ide tanpa koordinasi','Mengabaikan ide karena tidak yakin akan diterima','Menyampaikan ide hanya secara informal'],
+     scores:[2,5,1,1,2]},
+    {id:105,materi:'Semangat Berprestasi',tkp:true,
+     text:'Anda diberikan tugas yang jauh di atas level jabatan Anda saat ini. Sikap Anda adalah ...',
+     opts:['Menolak karena di luar job description','Menerima tantangan, mempersiapkan diri semaksimal mungkin, dan meminta bimbingan','Mengerjakan seadanya karena tidak sesuai jabatan','Mengadu ke HRD bahwa atasan memberikan tugas berlebihan','Mendelegasikan seluruhnya kepada staf lain'],
+     scores:[1,5,2,2,1]},
+    {id:106,materi:'Semangat Berprestasi',tkp:true,
+     text:'Rekan kerja Anda mendapat promosi yang sebenarnya Anda juga inginkan. Sikap Anda adalah ...',
+     opts:['Merasa iri dan mencari-cari kesalahan rekan tersebut','Mengucapkan selamat dengan tulus dan menjadikannya motivasi untuk terus berkembang','Mempertanyakan keputusan atasan secara terbuka','Mengurangi kerja sama dengan rekan tersebut','Mengadu ke atasan bahwa Anda lebih layak mendapat promosi'],
+     scores:[1,5,1,1,1]},
+    {id:107,materi:'Pengembangan Diri',tkp:true,
+     text:'Anda mendapat umpan balik (feedback) negatif dari atasan mengenai kualitas laporan yang Anda buat. Reaksi Anda adalah ...',
+     opts:['Marah dan menganggap atasan tidak objektif','Menerima dengan lapang dada, meminta penjelasan detail, dan segera memperbaiki','Diam dan menganggap atasan tidak adil','Meminta rekan untuk membela Anda','Mengabaikan feedback dan tidak melakukan perubahan'],
+     scores:[1,5,1,1,1]},
+    {id:108,materi:'Pengembangan Diri',tkp:true,
+     text:'Anda merasa pekerjaan Anda saat ini tidak sesuai dengan minat dan potensi yang Anda miliki. Yang paling tepat Anda lakukan adalah ...',
+     opts:['Bekerja asal-asalan karena tidak termotivasi','Mendiskusikan dengan atasan mengenai kemungkinan pengembangan karir yang lebih sesuai','Langsung mengajukan pengunduran diri','Mencari pekerjaan sampingan di luar jam kerja','Menyalahkan sistem penempatan kepegawaian'],
+     scores:[1,5,1,1,1]},
+    {id:109,materi:'Pengembangan Diri',tkp:true,
+     text:'Anda mendapat informasi bahwa akan ada seleksi untuk posisi yang lebih tinggi di instansi. Persiapan terbaik adalah ...',
+     opts:['Tidak mempersiapkan diri karena mengandalkan kedekatan dengan atasan','Mempersiapkan diri secara maksimal dengan mempelajari kompetensi yang dibutuhkan','Mempersiapkan diri hanya jika diminta atasan','Melamar secara asal-asalan tanpa mempersiapkan diri','Menyuap panitia seleksi'],
+     scores:[1,5,2,1,1]},
+    {id:110,materi:'Pengembangan Diri',tkp:true,
+     text:'Anda merasa metode kerja tim saat ini kurang efektif dan menghambat produktivitas. Langkah paling tepat adalah ...',
+     opts:['Mengkritik tim secara terbuka di depan atasan','Menyampaikan evaluasi secara konstruktif kepada tim dan mengusulkan perbaikan metode','Mengerjakan semua tugas sendiri tanpa melibatkan tim','Mengabaikan karena perubahan membutuhkan usaha besar','Menyalahkan anggota tim secara individu'],
+     scores:[1,5,1,1,1]},
+  ]
+};
+
+// ════════════════════════════════════
+//  BUILD ACTIVE BANK — per sesi atau per paket sub-tes
+// ════════════════════════════════════
+(function buildActiveBank() {
+  const urlParams = new URLSearchParams(window.location.search);
+  const paketId   = parseInt(urlParams.get('p') || '0');
+  const hasBank   = typeof BANK_TWK !== 'undefined' &&
+                    typeof BANK_TIU !== 'undefined' &&
+                    typeof BANK_TKP !== 'undefined';
+
+  // SKD Lengkap sesi 1–30
+  if (hasBank && typeof getQuestionsForSesi === 'function' &&
+      paketId >= 1 && paketId <= 30) {
+    const sel = getQuestionsForSesi(paketId);
+    window.BANK = { twk: sel.twk, tiu: sel.tiu, tkp: sel.tkp };
+    return;
+  }
+
+  // Paket sub-tes: TWK 31–40 / TIU 41–50 / TKP 51–60
+  if (hasBank && typeof getQuestionsForPaket === 'function' &&
+      paketId >= 31 && paketId <= 60) {
+    const sel = getQuestionsForPaket(paketId);
+    window.BANK = { twk: sel.twk, tiu: sel.tiu, tkp: sel.tkp };
+    return;
+  }
+
+  // Fallback ke bank static bawaan
+  window.BANK = BANK_STATIC;
+})();
+
+// Apply admin overrides (text, opts, ans, discuss) before exam starts
+applyOverridesToBank(BANK.twk);
+applyOverridesToBank(BANK.tiu);
+applyOverridesToBank(BANK.tkp);
+
+// Flatten all questions
+const allQuestions = [...BANK.twk, ...BANK.tiu, ...BANK.tkp];
+const totalQ = allQuestions.length;
+
+// Hitung TAB_RANGES dinamis berdasarkan ukuran masing-masing sub-bank
+// Tab yang kosong (panjang 0) tidak ditampilkan
+const _twkLen = BANK.twk.length, _tiuLen = BANK.tiu.length, _tkpLen = BANK.tkp.length;
+const TAB_RANGES = [];
+let _off = 0;
+if (_twkLen > 0) { TAB_RANGES.push({sub:'TWK', start:_off, end:_off+_twkLen-1}); _off += _twkLen; }
+if (_tiuLen > 0) { TAB_RANGES.push({sub:'TIU', start:_off, end:_off+_tiuLen-1}); _off += _tiuLen; }
+if (_tkpLen > 0) { TAB_RANGES.push({sub:'TKP', start:_off, end:_off+_tkpLen-1}); _off += _tkpLen; }
+
+// State
+let currentIdx = 0;
+let answers = new Array(totalQ).fill(null);
+let doubted = new Array(totalQ).fill(false);
+let currentTab = 0;
+
+// ════════════════════════════════════
+//  RENDER
+// ════════════════════════════════════
+function render(){
+  const q = allQuestions[currentIdx];
+  document.getElementById('qNumLabel').textContent = `Soal ${currentIdx+1} dari ${totalQ}`;
+  document.getElementById('qMateriLabel').textContent = q.materi;
+  document.getElementById('qText').textContent = q.text;
+
+  const area = document.getElementById('optionsArea');
+  area.innerHTML = '';
+
+  if(q.tkp){
+    // TKP: 5-scale options
+    const wrap = document.createElement('div');
+    wrap.className = 'tkp-scale';
+    q.opts.forEach((opt,i)=>{
+      const div = document.createElement('div');
+      div.className = 'tkp-opt' + (answers[currentIdx]===i?' selected':'');
+      div.innerHTML = `<div class="tkp-score-label tkp-s${i+1}">${q.scores[i]} poin</div><span style="font-size:.9rem">${opt}</span>`;
+      div.onclick = ()=>selectAnswer(i);
+      wrap.appendChild(div);
+    });
+    area.appendChild(wrap);
+  } else {
+    const letters = ['A','B','C','D','E'];
+    q.opts.forEach((opt,i)=>{
+      const div = document.createElement('div');
+      div.className = 'opt' + (answers[currentIdx]===i?' selected':'');
+      div.innerHTML = `<div class="opt-letter">${letters[i]}</div><div class="opt-text">${opt}</div>`;
+      div.onclick = ()=>selectAnswer(i);
+      area.appendChild(div);
+    });
+  }
+
+  updateNumGrid();
+  updateProgress();
+  updateDoubtButton();
+}
+
+function selectAnswer(i){
+  answers[currentIdx] = i;
+  render();
+}
+
+function updateDoubtButton(){
+  const btn = document.querySelector('.btn-ragu');
+  if(doubted[currentIdx]){
+    btn.style.background='rgba(217,119,6,.22)';
+    btn.textContent='⚠️ Tandai Ragu-ragu ✓';
+  } else {
+    btn.style.background='rgba(217,119,6,.12)';
+    btn.textContent='⚠️ Tandai Ragu-ragu';
+  }
+}
+
+function toggleDoubt(){ doubted[currentIdx]=!doubted[currentIdx]; render(); }
+function saveAnswer(){ render(); showToast('💾 Jawaban disimpan!'); }
+
+function prevQuestion(){
+  if(currentIdx>0){ currentIdx--; syncTab(); render(); }
+}
+function nextQuestion(){
+  if(currentIdx<totalQ-1){ currentIdx++; syncTab(); render(); }
+}
+function goToQ(i){ currentIdx=i; syncTab(); render(); }
+
+function syncTab(){
+  for(let t=0;t<TAB_RANGES.length;t++){
+    if(currentIdx>=TAB_RANGES[t].start&&currentIdx<=TAB_RANGES[t].end){
+      currentTab=t; break;
+    }
+  }
+  document.querySelectorAll('.tab-btn').forEach((b,i)=>{
+    b.classList.toggle('active',i===currentTab);
+  });
+}
+
+function switchTab(t){
+  currentTab=t;
+  currentIdx=TAB_RANGES[t].start;
+  document.querySelectorAll('.tab-btn').forEach((b,i)=>b.classList.toggle('active',i===t));
+  render();
+}
+
+function updateNumGrid(){
+  const grid = document.getElementById('numGrid');
+  grid.innerHTML='';
+  allQuestions.forEach((_,i)=>{
+    const btn=document.createElement('button');
+    btn.className='num-btn'+(answers[i]!==null&&!doubted[i]?' answered':doubted[i]?' doubted':'')+(i===currentIdx?' current':'');
+    btn.textContent=i+1;
+    btn.onclick=()=>goToQ(i);
+    grid.appendChild(btn);
+  });
+}
+
+function updateProgress(){
+  const answered = answers.filter(a=>a!==null).length;
+  const doubt = doubted.filter(Boolean).length;
+  const unanswered = totalQ - answered;
+  const pct = Math.round(answered/totalQ*100);
+  document.getElementById('cntAnswered').textContent=answered;
+  document.getElementById('cntDoubted').textContent=doubt;
+  document.getElementById('cntUnanswered').textContent=unanswered;
+  document.getElementById('progressFill').style.width=pct+'%';
+  document.getElementById('pctLabel').textContent=pct+'% selesai';
+  document.getElementById('ms1').textContent=answered;
+  document.getElementById('ms2').textContent=doubt;
+  document.getElementById('ms3').textContent=unanswered;
+}
+
+// ════════════════════════════════════
+//  TIMER — durasi menyesuaikan jenis paket
+// ════════════════════════════════════
+(function initTimer() {
+  const p = parseInt(new URLSearchParams(window.location.search).get('p') || '0');
+  // SKD=100 menit, TWK=30 menit, TIU=35 menit, TKP=45 menit
+  window._examMins = p >= 31 && p <= 40 ? 30
+                   : p >= 41 && p <= 50 ? 35
+                   : p >= 51 && p <= 60 ? 45
+                   : 100;
+})();
+let totalSecs = window._examMins * 60;
+function padZ(n){return String(n).padStart(2,'0');}
+const timerEl = document.getElementById('timerDisplay');
+const timerInterval = setInterval(()=>{
+  if(totalSecs<=0){clearInterval(timerInterval);autoSubmit();return;}
+  totalSecs--;
+  const h=Math.floor(totalSecs/3600);
+  const m=Math.floor((totalSecs%3600)/60);
+  const s=totalSecs%60;
+  timerEl.textContent=(h>0?padZ(h)+':':'')+padZ(m)+':'+padZ(s);
+  timerEl.className='timer-num'+(totalSecs<=300?' danger':totalSecs<=600?' warn':'');
+},1000);
+
+function autoSubmit(){ submitExam(); }
+
+// ════════════════════════════════════
+//  MODAL & SUBMIT
+// ════════════════════════════════════
+function showSubmitModal(){
+  updateProgress();
+  document.getElementById('submitModal').classList.add('show');
+}
+function closeModal(){ document.getElementById('submitModal').classList.remove('show'); }
+
+function submitExam(){
+  clearInterval(timerInterval);
+  closeModal();
+
+  const urlParams = new URLSearchParams(window.location.search);
+  const paketId   = parseInt(urlParams.get('p') || '0');
+
+  // Calculate scores — offset dinamis sesuai panjang sub-bank
+  let twkScore=0, tiuScore=0, tkpScore=0;
+  const _twkOff = 0;
+  const _tiuOff = BANK.twk.length;
+  const _tkpOff = BANK.twk.length + BANK.tiu.length;
+  BANK.twk.forEach((q,i)=>{ if(answers[_twkOff+i]===q.ans) twkScore+=5; });
+  BANK.tiu.forEach((q,i)=>{ if(answers[_tiuOff+i]===q.ans) tiuScore+=5; });
+  BANK.tkp.forEach((q,i)=>{ const a=answers[_tkpOff+i]; if(a!==null) tkpScore+=q.scores[a]; });
+  const total = twkScore + tiuScore + tkpScore;
+
+  // Store result + full answers for review/pembahasan
+  sessionStorage.setItem('cpns_result', JSON.stringify({
+    twk: twkScore, tiu: tiuScore, tkp: tkpScore, total,
+    paketId,
+    answers: answers,          // user's chosen answer index per question
+    questions: allQuestions    // full question objects incl. ans, discuss, opts
+  }));
+
+  // Save result ke Supabase (jika online) ATAU localStorage (fallback)
+  try {
+    const user = JSON.parse(localStorage.getItem('cpns_user') || '{}');
+    const resultData = {
+      userId  : user.id   || null,
+      name    : user.name || 'Peserta',
+      kota    : user.provinsi || '—',
+      paketId, sesi: (paketId >= 1 && paketId <= 30) ? paketId : null,
+      twk: twkScore, tiu: tiuScore, tkp: tkpScore, total,
+      answers,
+    };
+
+    if (typeof dbSaveResult === 'function') {
+      dbSaveResult(resultData).catch(() => {
+        // Supabase gagal → simpan ke localStorage sebagai backup
+        const all = JSON.parse(localStorage.getItem('cpns_sesi_results') || '[]');
+        all.push({ ...resultData, date: new Date().toISOString() });
+        localStorage.setItem('cpns_sesi_results', JSON.stringify(all));
+      });
+    } else {
+      const all = JSON.parse(localStorage.getItem('cpns_sesi_results') || '[]');
+      all.push({ name: resultData.name, kota: resultData.kota,
+        sesi: resultData.sesi, twk: twkScore, tiu: tiuScore, tkp: tkpScore, total,
+        date: new Date().toISOString() });
+      localStorage.setItem('cpns_sesi_results', JSON.stringify(all));
+    }
+
+    // Unlock sesi berikutnya (SKD 1–30)
+    if (paketId >= 1 && paketId <= 30) {
+      const prog = JSON.parse(localStorage.getItem('cpns_skd_progress') || '{}');
+      const key  = user.email || 'guest';
+      if (!prog[key]) prog[key] = { maxUnlocked: 1, completed: [] };
+      if (!prog[key].completed.includes(paketId)) {
+        prog[key].completed.push(paketId);
+        if (paketId === prog[key].maxUnlocked && paketId < 30)
+          prog[key].maxUnlocked = paketId + 1;
+      }
+      localStorage.setItem('cpns_skd_progress', JSON.stringify(prog));
+    }
+  } catch(e) {}
+
+  window.location.href = 'results.html';
+}
+
+// ════════════════════════════════════
+//  TOAST
+// ════════════════════════════════════
+function showToast(msg){
+  let t=document.getElementById('toast');
+  if(!t){t=document.createElement('div');t.id='toast';t.style.cssText='position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:var(--navy);color:#fff;padding:10px 20px;border-radius:9px;font-size:.88rem;font-weight:600;z-index:999;transition:opacity .3s;';document.body.appendChild(t);}
+  t.textContent=msg;t.style.opacity='1';
+  clearTimeout(t._timer);t._timer=setTimeout(()=>t.style.opacity='0',2000);
+}
+
+// ════════════════════════════════════
+//  INIT
+// ════════════════════════════════════
+(function(){
+  const user = requireAuth();   // redirect to auth.html if not logged in
+  if (!user) return;
+
+  // ── SKD lock check: sesi harus dikerjakan urut ──
+  const urlParams = new URLSearchParams(window.location.search);
+  const paketId   = parseInt(urlParams.get('p') || '0');
+  if (paketId >= 1 && paketId <= 30) {
+    try {
+      const prog = JSON.parse(localStorage.getItem('cpns_skd_progress') || '{}');
+      const key  = user.email || 'guest';
+      const maxUnlocked = prog[key] ? prog[key].maxUnlocked : 1;
+      if (paketId > maxUnlocked) {
+        const msg = `Sesi ${paketId} terkunci.\nSelesaikan terlebih dahulu SKD Sesi ${maxUnlocked} sebelum lanjut ke sesi ini.`;
+        alert(msg);
+        window.location.href = 'index.html#paket';
+        return;
+      }
+    } catch(e) {}
+  }
+
+  // Populate participant info from stored user
+  document.getElementById('ehName').textContent = user.name;
+  document.getElementById('ehNoRef').textContent = user.noRef || '2026-00001';
+
+  // Update paket label di header
+  const ehPaket = document.getElementById('ehPaket');
+  if (ehPaket) {
+    if (paketId >= 1  && paketId <= 30) ehPaket.textContent = `SKD Sesi ${paketId}`;
+    else if (paketId >= 31 && paketId <= 40) ehPaket.textContent = `TWK – Paket ${paketId-30}`;
+    else if (paketId >= 41 && paketId <= 50) ehPaket.textContent = `TIU – Paket ${paketId-40}`;
+    else if (paketId >= 51 && paketId <= 60) ehPaket.textContent = `TKP – Paket ${paketId-50}`;
+    else ehPaket.textContent = `Paket ${paketId}`;
+  }
+  // Update timer chip label (chip ke-2 setelah nama/noref/paket — tidak ada di header bawaan, skip)
+
+  // ── Rebuild tab bar: hanya tampilkan sub-tes yang ada soalnya ──────────────
+  const tabBar = document.getElementById('tabBar');
+  if (tabBar && TAB_RANGES.length > 0) {
+    tabBar.innerHTML = TAB_RANGES.map((r, i) => {
+      const soalStart = r.start + 1;
+      const soalEnd   = r.end + 1;
+      const subLabel  = {
+        TWK: 'TWK – Wawasan Kebangsaan',
+        TIU: 'TIU – Intelegensia Umum',
+        TKP: 'TKP – Karakteristik Pribadi',
+      }[r.sub] || r.sub;
+      const rangeLabel = TAB_RANGES.length === 1
+        ? `${r.end - r.start + 1} soal`           // paket single-sub-tes
+        : `Soal ${soalStart}–${soalEnd}`;           // SKD (multi sub-tes)
+      return `<button class="tab-btn${i===0?' active':''}" onclick="switchTab(${i})">
+        <span class="tab-label">${r.sub}</span>
+        <span class="tab-sub">${rangeLabel}</span>
+      </button>`;
+    }).join('');
+
+    // Sembunyikan tab-bar jika hanya ada 1 sub-tes (paket latihan fokus)
+    tabBar.style.display = TAB_RANGES.length === 1 ? 'none' : '';
+  }
+
+  render();
+})();
+</script>
+</body>
+</html>

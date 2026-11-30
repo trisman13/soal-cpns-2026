@@ -1,0 +1,762 @@
+<!DOCTYPE html>
+<html lang="id" data-theme="light">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Ranking Nasional – CPNS Master 2026</title>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="supabase-client.js"></script>
+  <script src="auth.js"></script>
+  <style>
+    :root {
+      --navy:#0a1628; --navy2:#112240; --navy3:#1a3a5c;
+      --gold:#f0b429; --white:#ffffff;
+      --bg:#f0f4f8; --card:#ffffff;
+      --text:#1a202c; --muted:#64748b; --border:#e2e8f0;
+      --green:#059669; --red:#ef4444; --yellow:#d97706;
+      --radius:14px;
+    }
+    [data-theme="dark"] {
+      --bg:#0a1628; --card:#112240; --text:#e2e8f0;
+      --muted:#94a3b8; --border:#1e3a5f;
+    }
+    *{margin:0;padding:0;box-sizing:border-box;}
+    body{font-family:'Segoe UI',system-ui,sans-serif;background:var(--bg);color:var(--text);min-height:100vh;}
+
+    /* NAV */
+    nav{background:var(--navy);position:sticky;top:0;z-index:100;box-shadow:0 2px 20px rgba(0,0,0,.3);}
+    .nav-inner{max-width:1600px;margin:auto;padding:0 24px;display:flex;align-items:center;justify-content:space-between;height:62px;}
+    .nav-logo{font-size:1.1rem;font-weight:800;color:var(--white);text-decoration:none;}
+    .nav-logo em{color:var(--gold);font-style:normal;}
+    .nav-links{display:flex;gap:4px;list-style:none;}
+    .nav-links a{color:rgba(255,255,255,.75);text-decoration:none;padding:8px 14px;border-radius:8px;font-size:.88rem;font-weight:500;transition:.2s;}
+    .nav-links a:hover,.nav-links a.active{color:var(--gold);background:rgba(255,255,255,.08);}
+    .nav-actions{display:flex;gap:10px;align-items:center;}
+    .btn-dark{background:rgba(255,255,255,.08);border:none;color:var(--white);width:34px;height:34px;border-radius:8px;cursor:pointer;font-size:1rem;}
+    @media(max-width:768px){.nav-links{display:none;}}
+
+    /* HERO */
+    .page-hero{background:linear-gradient(135deg,var(--navy) 0%,var(--navy2) 60%,var(--navy3) 100%);padding:48px 24px 36px;position:relative;overflow:hidden;}
+    .page-hero::before{content:'';position:absolute;top:-80px;right:-80px;width:360px;height:360px;border-radius:50%;background:radial-gradient(circle,rgba(240,180,41,.14) 0%,transparent 70%);}
+    .ph-inner{max-width:1600px;margin:auto;position:relative;z-index:1;}
+    .ph-inner h1{font-size:1.7rem;font-weight:900;color:var(--white);margin-bottom:8px;}
+    .ph-inner h1 em{color:var(--gold);font-style:normal;}
+    .ph-inner p{color:rgba(255,255,255,.65);font-size:.93rem;margin-bottom:28px;}
+    .stat-strip{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;}
+    @media(max-width:640px){.stat-strip{grid-template-columns:repeat(2,1fr);}}
+    .stat-box{background:rgba(255,255,255,.07);backdrop-filter:blur(10px);border:1px solid rgba(255,255,255,.1);border-radius:12px;padding:18px 16px;text-align:center;}
+    .stat-box .sb-num{font-size:1.9rem;font-weight:900;color:var(--white);line-height:1;}
+    .stat-box .sb-num.gold{color:var(--gold);}
+    .stat-box .sb-num.green{color:#34d399;}
+    .stat-box .sb-label{font-size:.74rem;text-transform:uppercase;letter-spacing:.5px;color:rgba(255,255,255,.5);margin-top:6px;}
+
+    /* MAIN LAYOUT */
+    .main{max-width:1600px;margin:0 auto;padding:28px 24px;display:grid;grid-template-columns:1fr 300px;gap:22px;align-items:start;}
+    @media(max-width:1024px){.main{grid-template-columns:1fr;}}
+
+    /* CARD */
+    .card{background:var(--card);border:1px solid var(--border);border-radius:var(--radius);overflow:hidden;}
+    .card-header{background:linear-gradient(135deg,var(--navy),var(--navy2));padding:16px 22px;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;}
+    .card-header h2{font-size:1rem;font-weight:800;color:var(--white);}
+    .card-header .live-dot{display:flex;align-items:center;gap:6px;font-size:.78rem;color:rgba(255,255,255,.65);}
+    .live-dot::before{content:'';width:7px;height:7px;border-radius:50%;background:#34d399;animation:pulse 1.5s infinite;}
+    @keyframes pulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.5;transform:scale(1.4)}}
+    .card-body{padding:22px;}
+
+    /* FILTER BAR */
+    .filter-bar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:18px;}
+    .filter-select{background:var(--bg);border:1px solid var(--border);border-radius:9px;padding:8px 14px;color:var(--text);font-size:.87rem;cursor:pointer;outline:none;font-weight:500;}
+    .tab-filter{display:flex;border:1px solid var(--border);border-radius:9px;overflow:hidden;}
+    .tf-btn{padding:8px 18px;border:none;background:transparent;cursor:pointer;font-size:.82rem;font-weight:600;color:var(--muted);transition:.2s;}
+    .tf-btn.active{background:var(--navy);color:var(--white);}
+    .search-box{background:var(--bg);border:1px solid var(--border);border-radius:9px;padding:8px 14px;color:var(--text);font-size:.87rem;outline:none;min-width:180px;}
+    .search-box::placeholder{color:var(--muted);}
+
+    /* TABLE */
+    .table-wrap{overflow-x:auto;border-radius:10px;}
+    table{width:100%;border-collapse:collapse;}
+    thead th{background:linear-gradient(135deg,var(--navy),var(--navy2));color:rgba(255,255,255,.85);padding:12px 14px;font-size:.77rem;text-align:left;text-transform:uppercase;letter-spacing:.4px;white-space:nowrap;cursor:pointer;user-select:none;}
+    thead th:hover{opacity:.85;}
+    thead th.sorted{color:var(--gold);}
+    tbody tr{border-bottom:1px solid var(--border);transition:background .15s;}
+    tbody tr:hover{background:var(--bg);}
+    tbody tr.you-row{background:rgba(240,180,41,.07)!important;border-left:3px solid var(--gold);}
+    tbody td{padding:12px 14px;font-size:.88rem;white-space:nowrap;}
+
+    /* BADGES */
+    .rank-badge{display:inline-flex;align-items:center;justify-content:center;width:30px;height:30px;border-radius:8px;font-weight:800;font-size:.82rem;}
+    .rk1{background:linear-gradient(135deg,#f59e0b,#fbbf24);color:#fff;box-shadow:0 2px 8px rgba(245,158,11,.4);}
+    .rk2{background:linear-gradient(135deg,#9ca3af,#d1d5db);color:#fff;}
+    .rk3{background:linear-gradient(135deg,#b45309,#d97706);color:#fff;}
+    .rko{background:var(--bg);color:var(--muted);border:1px solid var(--border);}
+    .pill{display:inline-block;padding:3px 10px;border-radius:50px;font-size:.77rem;font-weight:700;}
+    .pill-pass{background:rgba(5,150,105,.12);color:#059669;}
+    .pill-fail{background:rgba(239,68,68,.1);color:#ef4444;}
+    .score-cell{font-weight:700;}
+    .sh{color:#059669;} .sm{color:#d97706;} .sl{color:#ef4444;}
+
+    /* EMPTY */
+    .empty-state{text-align:center;padding:60px 20px;color:var(--muted);}
+    .empty-state .es-icon{font-size:3rem;margin-bottom:14px;}
+    .empty-state h3{font-size:1.1rem;font-weight:700;color:var(--text);margin-bottom:8px;}
+    .empty-state p{font-size:.88rem;line-height:1.6;margin-bottom:18px;}
+    .btn-start{display:inline-block;padding:11px 24px;background:linear-gradient(135deg,var(--gold),#ffe07a);color:var(--navy);font-weight:700;border-radius:10px;text-decoration:none;font-size:.9rem;}
+
+    /* PAGINATION */
+    .pagination{display:flex;align-items:center;justify-content:space-between;margin-top:16px;flex-wrap:wrap;gap:10px;}
+    .pg-info{font-size:.84rem;color:var(--muted);}
+    .pg-btns{display:flex;gap:5px;}
+    .pg-btn{padding:7px 13px;border-radius:8px;border:1px solid var(--border);background:var(--bg);color:var(--text);font-size:.83rem;font-weight:600;cursor:pointer;transition:.15s;}
+    .pg-btn:hover{border-color:var(--navy);color:var(--navy);}
+    .pg-btn.active{background:var(--navy);border-color:var(--navy);color:var(--white);}
+    .pg-btn:disabled{opacity:.4;cursor:default;}
+
+    /* SIDEBAR */
+    .sidebar{display:flex;flex-direction:column;gap:16px;position:sticky;top:82px;}
+    .sb-card{background:var(--card);border:1px solid var(--border);border-radius:var(--radius);overflow:hidden;}
+    .sb-card-header{background:linear-gradient(135deg,var(--navy),var(--navy2));padding:13px 18px;}
+    .sb-card-header h3{font-size:.88rem;font-weight:800;color:var(--white);}
+    .sb-card-body{padding:18px;}
+
+    /* TOP 3 PODIUM */
+    .podium{display:flex;align-items:flex-end;justify-content:center;gap:8px;margin-bottom:18px;height:120px;}
+    .podium-slot{display:flex;flex-direction:column;align-items:center;gap:6px;flex:1;}
+    .podium-slot .pod-name{font-size:.72rem;font-weight:700;color:var(--text);text-align:center;line-height:1.3;max-width:70px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+    .podium-slot .pod-score{font-size:.8rem;font-weight:800;color:var(--gold);}
+    .podium-slot .pod-bar{width:100%;border-radius:6px 6px 0 0;display:flex;align-items:center;justify-content:center;font-size:1.2rem;}
+    .pod1 .pod-bar{height:80px;background:linear-gradient(180deg,#f59e0b,#fbbf24);}
+    .pod2 .pod-bar{height:60px;background:linear-gradient(180deg,#9ca3af,#d1d5db);}
+    .pod3 .pod-bar{height:44px;background:linear-gradient(180deg,#b45309,#d97706);}
+    .pod-empty .pod-bar{background:var(--border);}
+    .pod-empty .pod-name,.pod-empty .pod-score{color:var(--muted);}
+
+    /* MY RANK CARD */
+    .my-rank-card{background:linear-gradient(135deg,var(--navy),var(--navy2));border-radius:12px;padding:18px;text-align:center;margin-bottom:4px;}
+    .my-rank-card .mr-label{font-size:.77rem;text-transform:uppercase;letter-spacing:.5px;color:rgba(255,255,255,.55);margin-bottom:6px;}
+    .my-rank-card .mr-rank{font-size:2.4rem;font-weight:900;color:var(--gold);line-height:1;}
+    .my-rank-card .mr-of{font-size:.82rem;color:rgba(255,255,255,.5);margin-top:4px;}
+    .my-rank-card .mr-score{font-size:1rem;font-weight:700;color:var(--white);margin-top:8px;}
+
+    /* LEADERBOARD MINI LIST */
+    .mini-list{display:flex;flex-direction:column;gap:8px;}
+    .mini-item{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:9px;background:var(--bg);border:1px solid var(--border);}
+    .mini-item.you{background:rgba(240,180,41,.07);border-color:rgba(240,180,41,.3);}
+    .mini-rank{font-size:.8rem;font-weight:800;color:var(--muted);min-width:20px;text-align:center;}
+    .mini-name{flex:1;font-size:.85rem;font-weight:600;color:var(--text);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+    .mini-score{font-size:.88rem;font-weight:800;color:var(--gold);}
+
+    /* ACTION */
+    .btn-full{display:block;width:100%;padding:12px;border-radius:10px;border:none;cursor:pointer;font-weight:700;font-size:.88rem;text-align:center;text-decoration:none;transition:transform .15s;margin-bottom:9px;}
+    .btn-full:hover{transform:translateY(-1px);}
+    .btn-full:last-child{margin-bottom:0;}
+    .btn-gold-full{background:linear-gradient(135deg,var(--gold),#ffe07a);color:var(--navy);}
+    .btn-navy-full{background:linear-gradient(135deg,var(--navy),var(--navy3));color:var(--white);}
+    .btn-outline-full{background:transparent;border:2px solid var(--border)!important;color:var(--text);}
+
+    /* REFRESH BADGE */
+    .refresh-btn{background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.18);color:rgba(255,255,255,.85);padding:5px 12px;border-radius:7px;font-size:.78rem;font-weight:600;cursor:pointer;transition:.2s;}
+    .refresh-btn:hover{background:rgba(255,255,255,.18);}
+  </style>
+</head>
+<body>
+
+<!-- ══ NAVBAR ══ -->
+<nav>
+  <div class="nav-inner">
+    <a href="index.html" class="nav-logo">CPNS <em>Master</em> 2026</a>
+    <ul class="nav-links">
+      <li><a href="index.html">Beranda</a></li>
+      <li><a href="index.html#paket">Paket Tryout</a></li>
+      <li><a href="ranking.html" class="active">Ranking Nasional</a></li>
+      <li><a href="materi.html">Materi SKD</a></li>
+      <li><a href="history.html">Riwayat Nilai</a></li>
+      <li><a href="profil.html">Profil Saya</a></li>
+    </ul>
+    <div class="nav-actions">
+      <button class="btn-dark" onclick="toggleDark()" title="Toggle Dark Mode">🌙</button>
+    </div>
+  </div>
+</nav>
+
+<!-- ══ HERO ══ -->
+<section class="page-hero">
+  <div class="ph-inner">
+    <h1>🏆 Ranking <em>Nasional</em> CPNS 2026</h1>
+    <p>Papan skor real-time — data langsung dari hasil tryout peserta yang telah disubmit</p>
+    <div class="stat-strip">
+      <div class="stat-box">
+        <div class="sb-num" id="stTotalPeserta">0</div>
+        <div class="sb-label">Total Peserta</div>
+      </div>
+      <div class="stat-box">
+        <div class="sb-num gold" id="stNilaiTertinggi">—</div>
+        <div class="sb-label">Nilai Tertinggi</div>
+      </div>
+      <div class="stat-box">
+        <div class="sb-num green" id="stLulus">0</div>
+        <div class="sb-label">Peserta Lulus PG</div>
+      </div>
+      <div class="stat-box">
+        <div class="sb-num" id="stRataRata">—</div>
+        <div class="sb-label">Rata-rata Nilai</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ══ MAIN ══ -->
+<div class="main">
+
+  <!-- LEFT: Ranking Table -->
+  <div style="display:flex;flex-direction:column;gap:20px;">
+    <div class="card">
+      <div class="card-header">
+        <h2 id="rankTitle">🏆 Ranking Nasional</h2>
+        <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+          <span class="live-dot">Live</span>
+          <button class="refresh-btn" onclick="reload()">↻ Refresh</button>
+        </div>
+      </div>
+      <div class="card-body">
+
+        <!-- Mode tabs -->
+        <div class="filter-bar">
+          <div class="tab-filter">
+            <button class="tf-btn active" onclick="setMode('all',this)" id="tabAll">Semua Sesi</button>
+            <button class="tf-btn" onclick="setMode('sesi',this)" id="tabSesi">Per Sesi</button>
+          </div>
+
+          <!-- Sesi selector (only shown in sesi mode) -->
+          <select id="sesiSelect" class="filter-select" onchange="applyFilters()" style="display:none;">
+            <!-- populated by JS -->
+          </select>
+
+          <!-- Filters -->
+          <select id="filterStatus" class="filter-select" onchange="applyFilters()">
+            <option value="">Semua Status</option>
+            <option value="lulus">Lulus PG</option>
+            <option value="belum">Belum Lulus</option>
+          </select>
+          <select id="filterKota" class="filter-select" onchange="applyFilters()">
+            <option value="">Semua Kota/Provinsi</option>
+          </select>
+          <input type="search" class="search-box" id="searchBox" placeholder="🔍 Cari nama..." oninput="applyFilters()">
+        </div>
+
+        <!-- Table -->
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th onclick="sortBy('rank')" id="th_rank">Rank<span id="si_rank"></span></th>
+                <th>Nama Peserta</th>
+                <th onclick="sortBy('kota')" id="th_kota">Kota<span id="si_kota"></span></th>
+                <th onclick="sortBy('twk')" id="th_twk">TWK<span id="si_twk"></span></th>
+                <th onclick="sortBy('tiu')" id="th_tiu">TIU<span id="si_tiu"></span></th>
+                <th onclick="sortBy('tkp')" id="th_tkp">TKP<span id="si_tkp"></span></th>
+                <th onclick="sortBy('total')" id="th_total" class="sorted">Total ↓<span id="si_total"></span></th>
+                <th>Status</th>
+                <th id="th_sesi" style="display:none;">Sesi</th>
+              </tr>
+            </thead>
+            <tbody id="rankTable"></tbody>
+          </table>
+          <div class="empty-state" id="emptyState" style="display:none;">
+            <div class="es-icon">🏁</div>
+            <h3>Belum ada data ranking</h3>
+            <p>Belum ada peserta yang menyelesaikan tryout.<br>Jadilah yang pertama!</p>
+            <a href="exam.html" class="btn-start">🚀 Mulai Tryout Sekarang</a>
+          </div>
+        </div>
+
+        <div class="pagination" id="pagination"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- RIGHT: Sidebar -->
+  <div class="sidebar">
+
+    <!-- Podium Top 3 -->
+    <div class="sb-card">
+      <div class="sb-card-header"><h3>🥇 Podium Teratas</h3></div>
+      <div class="sb-card-body">
+        <div class="podium" id="podium">
+          <div class="podium-slot pod2 pod-empty">
+            <div class="pod-name">—</div>
+            <div class="pod-score">—</div>
+            <div class="pod-bar">🥈</div>
+          </div>
+          <div class="podium-slot pod1 pod-empty">
+            <div class="pod-name">—</div>
+            <div class="pod-score">—</div>
+            <div class="pod-bar">🥇</div>
+          </div>
+          <div class="podium-slot pod3 pod-empty">
+            <div class="pod-name">—</div>
+            <div class="pod-score">—</div>
+            <div class="pod-bar">🥉</div>
+          </div>
+        </div>
+        <div class="mini-list" id="miniList"></div>
+      </div>
+    </div>
+
+    <!-- My Rank -->
+    <div class="sb-card" id="myRankCard" style="display:none;">
+      <div class="sb-card-header"><h3>📍 Posisi Anda</h3></div>
+      <div class="sb-card-body">
+        <div class="my-rank-card" id="myRankBox">
+          <div class="mr-label">Peringkat Anda</div>
+          <div class="mr-rank" id="mrRankNum">—</div>
+          <div class="mr-of" id="mrOf">dari — peserta</div>
+          <div class="mr-score" id="mrScore">—</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Actions -->
+    <div class="sb-card">
+      <div class="sb-card-header"><h3>⚡ Aksi</h3></div>
+      <div class="sb-card-body">
+        <a href="exam.html" class="btn-full btn-gold-full">🚀 Ikut Tryout</a>
+        <a href="history.html" class="btn-full btn-navy-full">📋 Riwayat Nilai Saya</a>
+        <button onclick="exportCSV()" class="btn-full btn-outline-full">⬇️ Export CSV</button>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<script>
+// ════════════════════════════════════
+//  DARK MODE
+// ════════════════════════════════════
+function toggleDark(){
+  const html = document.documentElement;
+  const dark = html.getAttribute('data-theme') === 'dark';
+  html.setAttribute('data-theme', dark ? 'light' : 'dark');
+  document.querySelector('.btn-dark').textContent = dark ? '🌙' : '☀️';
+  localStorage.setItem('cpns_theme', dark ? 'light' : 'dark');
+}
+(function(){
+  const t = localStorage.getItem('cpns_theme');
+  if(t === 'dark'){ document.documentElement.setAttribute('data-theme','dark'); document.querySelector('.btn-dark').textContent = '☀️'; }
+})();
+
+// ════════════════════════════════════
+//  AUTH + USER
+// ════════════════════════════════════
+const currentUser = getUser(); // may be null if not logged in
+if(currentUser) injectUserNav();
+
+// ════════════════════════════════════
+//  CONSTANTS
+// ════════════════════════════════════
+const PG = { twk:65, tiu:80, tkp:143, total:288 };
+
+function isPass(r){ return r.twk>=PG.twk && r.tiu>=PG.tiu && r.tkp>=PG.tkp && r.total>=PG.total; }
+
+// ════════════════════════════════════
+//  DUMMY DATA SEED (100 peserta × 30 sesi)
+// ════════════════════════════════════
+(function seedDummyRanking(){
+  if(localStorage.getItem('cpns_dummy_seeded')) return;
+
+  const namaDepan = ['Andi','Budi','Citra','Dewi','Eko','Fitri','Galih','Hana','Irwan','Joko',
+    'Kartika','Lina','Miko','Nina','Okta','Putri','Reza','Sari','Tono','Umi',
+    'Vina','Wendi','Xena','Yudi','Zahra','Ahmad','Bella','Chandra','Dini','Fajar',
+    'Gita','Hendra','Indah','Jaya','Kiki','Lela','Mukti','Nita','Oka','Patra',
+    'Qori','Rini','Surya','Tari','Ulfa','Vera','Wahyu','Yanti','Zaki','Arif',
+    'Bagas','Cici','Doni','Eva','Fandi','Gina','Haris','Ira','Jefri','Kania',
+    'Luki','Maya','Nanda','Ogi','Prita','Rudi','Siska','Tegar','Umar','Winda',
+    'Yoga','Zainal','Agus','Bintang','Candra','Dwi','Eri','Fira','Gema','Hesti',
+    'Ivan','Junaidi','Kami','Lani','Mona','Niko','Orion','Peni','Rahmat','Seto',
+    'Tiara','Usep','Vani','Wawan','Yola','Zeni','Alfi','Bayu','Cintya','Dedy'];
+
+  const namaBelakang = ['Pratama','Santoso','Wijaya','Kusuma','Hidayat','Rahayu','Susanto',
+    'Wibowo','Nugroho','Firmansyah','Saputra','Purnama','Utama','Lestari','Setiawan',
+    'Cahyono','Gunawan','Budiman','Rohman','Sulistyo','Pangestu','Mahendra','Kurniawan',
+    'Arianto','Basuki','Darmawan','Effendi','Fauzi','Hakim','Iskandar'];
+
+  const provinsi = ['DKI Jakarta','Jawa Barat','Jawa Tengah','Jawa Timur','DI Yogyakarta',
+    'Banten','Sumatera Utara','Sumatera Selatan','Sumatera Barat','Riau',
+    'Kalimantan Timur','Kalimantan Selatan','Sulawesi Selatan','Bali','NTB',
+    'Lampung','Aceh','Kepulauan Riau','Papua','Maluku'];
+
+  // LCG pseudo-random seeded
+  let seed = 20261001;
+  function lcg(){ seed = (seed * 1664525 + 1013904223) & 0xffffffff; return (seed >>> 0) / 0xffffffff; }
+  function ri(min,max){ return Math.floor(lcg() * (max - min + 1)) + min; }
+
+  // Generate skor realistis (distribusi normal sederhana)
+  function genScore(){
+    // TWK: 50–150, TIU: 60–175, TKP: 100–225, dikorekan agar sum masuk akal
+    const twk = ri(50,150);
+    const tiu = ri(55,175);
+    const tkp = ri(108,225);
+    return { twk, tiu, tkp, total: twk + tiu + tkp };
+  }
+
+  const rows = [];
+  for(let sesi = 1; sesi <= 30; sesi++){
+    for(let p = 0; p < 100; p++){
+      const nd = namaDepan[ri(0, namaDepan.length-1)];
+      const nb = namaBelakang[ri(0, namaBelakang.length-1)];
+      const { twk, tiu, tkp, total } = genScore();
+      rows.push({
+        name   : `${nd} ${nb}`,
+        kota   : provinsi[ri(0, provinsi.length-1)],
+        twk, tiu, tkp, total,
+        sesi,
+        date   : new Date(2026, ri(0,10), ri(1,28)).toISOString(),
+        isDummy: true,
+      });
+    }
+  }
+
+  // Merge dengan data nyata yang sudah ada
+  let existing = [];
+  try { existing = JSON.parse(localStorage.getItem('cpns_sesi_results') || '[]'); } catch(_){}
+  localStorage.setItem('cpns_sesi_results', JSON.stringify([...rows, ...existing]));
+  localStorage.setItem('cpns_dummy_seeded', '1');
+})();
+
+// ════════════════════════════════════
+//  LOAD & PROCESS DATA
+// ════════════════════════════════════
+function loadAllResults(){
+  try { return JSON.parse(localStorage.getItem('cpns_sesi_results') || '[]'); }
+  catch(e){ return []; }
+}
+
+/**
+ * Mode "all": deduplicate — keep best total score per unique name.
+ * Mode "sesi": filter by sesi number, return all (allow same user multiple tries).
+ */
+function getLeaderboard(mode, sesiNum){
+  const all = loadAllResults();
+  if(mode === 'sesi'){
+    return all.filter(r => r.sesi === sesiNum)
+              .sort((a,b) => b.total - a.total);
+  }
+  // "all" mode: best score per person (by name)
+  const map = new Map();
+  all.forEach(r => {
+    const key = r.name;
+    if(!map.has(key) || r.total > map.get(key).total){
+      map.set(key, r);
+    }
+  });
+  return [...map.values()].sort((a,b) => b.total - a.total);
+}
+
+// ════════════════════════════════════
+//  STATE
+// ════════════════════════════════════
+let rankMode = 'all';   // 'all' | 'sesi'
+let sortField = 'total';
+let sortDir = 'desc';
+let currentPage = 1;
+const perPage = 25;
+let baseData = [];      // full leaderboard for current mode/sesi
+let filtered = [];      // after filters
+
+// ════════════════════════════════════
+//  INIT SESI DROPDOWN
+// ════════════════════════════════════
+(function initSesiSelect(){
+  const sel = document.getElementById('sesiSelect');
+  for(let s=1; s<=30; s++){
+    const o = document.createElement('option');
+    o.value = s;
+    o.textContent = `SKD Sesi ${s}`;
+    sel.appendChild(o);
+  }
+})();
+
+// ════════════════════════════════════
+//  POPULATE CITY FILTER
+// ════════════════════════════════════
+function populateCityFilter(data){
+  const sel = document.getElementById('filterKota');
+  const current = sel.value;
+  const cities = [...new Set(data.map(r => r.kota).filter(Boolean).sort())];
+  sel.innerHTML = '<option value="">Semua Kota/Provinsi</option>' +
+    cities.map(c => `<option${c===current?' selected':''}>${c}</option>`).join('');
+}
+
+// ════════════════════════════════════
+//  SET MODE
+// ════════════════════════════════════
+function setMode(mode, btn){
+  rankMode = mode;
+  currentPage = 1;
+  document.querySelectorAll('.tf-btn').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+  const sesiSel = document.getElementById('sesiSelect');
+  const sesiTh  = document.getElementById('th_sesi');
+  sesiSel.style.display = mode === 'sesi' ? 'inline-block' : 'none';
+  sesiTh.style.display  = mode === 'sesi' ? '' : 'none';
+  reload();
+}
+
+// ════════════════════════════════════
+//  APPLY FILTERS
+// ════════════════════════════════════
+function applyFilters(){
+  const search = document.getElementById('searchBox').value.trim().toLowerCase();
+  const kota   = document.getElementById('filterKota').value;
+  const status = document.getElementById('filterStatus').value;
+
+  filtered = baseData.filter(r => {
+    if(search && !r.name?.toLowerCase().includes(search)) return false;
+    if(kota   && r.kota !== kota) return false;
+    if(status === 'lulus' && !isPass(r)) return false;
+    if(status === 'belum' && isPass(r)) return false;
+    return true;
+  });
+
+  // Sort
+  filtered.sort((a,b) => {
+    const d = sortDir === 'asc' ? 1 : -1;
+    if(sortField === 'kota') return d * (a.kota||'').localeCompare(b.kota||'');
+    return d * ((a[sortField]||0) - (b[sortField]||0));
+  });
+
+  currentPage = 1;
+  renderTable();
+  renderPodium(baseData);
+  renderMyRank(baseData);
+}
+
+// ════════════════════════════════════
+//  SORT
+// ════════════════════════════════════
+function sortBy(field){
+  if(sortField === field){ sortDir = sortDir === 'asc' ? 'desc' : 'asc'; }
+  else { sortField = field; sortDir = 'desc'; }
+  ['rank','kota','twk','tiu','tkp','total'].forEach(f => {
+    const th = document.getElementById('th_'+f);
+    if(!th) return;
+    th.classList.toggle('sorted', f === sortField);
+  });
+  applyFilters();
+}
+
+// ════════════════════════════════════
+//  RELOAD (re-read localStorage)
+// ════════════════════════════════════
+function reload(){
+  const sesiNum = parseInt(document.getElementById('sesiSelect').value) || 1;
+  baseData = getLeaderboard(rankMode, sesiNum);
+
+  const title = rankMode === 'all'
+    ? '🏆 Ranking Nasional — Semua Sesi (Nilai Terbaik per Peserta)'
+    : `🏆 Ranking Nasional — SKD Sesi ${sesiNum}`;
+  document.getElementById('rankTitle').textContent = title;
+
+  populateCityFilter(baseData);
+  renderStats(baseData);
+  applyFilters();
+}
+
+// ════════════════════════════════════
+//  RENDER STATS HERO
+// ════════════════════════════════════
+function renderStats(data){
+  const all = loadAllResults();  // raw, all submissions for global stats
+  const uniq = [...new Set(all.map(r=>r.name))];
+  const best = all.length ? Math.max(...all.map(r=>r.total)) : null;
+  const lulus = all.filter(isPass).length;
+  const avg = all.length ? Math.round(all.reduce((s,r)=>s+r.total,0)/all.length) : null;
+
+  animNum('stTotalPeserta', uniq.length);
+  animNum('stLulus', lulus);
+  document.getElementById('stNilaiTertinggi').textContent = best !== null ? best : '—';
+  document.getElementById('stRataRata').textContent = avg !== null ? avg : '—';
+}
+
+function animNum(id, target, dur=600){
+  const el = document.getElementById(id);
+  if(!el) return;
+  const start = Date.now();
+  (function tick(){
+    const p = Math.min((Date.now()-start)/dur, 1);
+    el.textContent = Math.round(p * target);
+    if(p < 1) requestAnimationFrame(tick);
+  })();
+}
+
+// ════════════════════════════════════
+//  RENDER TABLE
+// ════════════════════════════════════
+function scoreClass(val, pg){ return val>=pg?'sh':val>=pg*.8?'sm':'sl'; }
+
+function renderTable(){
+  const tbody  = document.getElementById('rankTable');
+  const empty  = document.getElementById('emptyState');
+
+  if(!filtered.length){
+    tbody.innerHTML = '';
+    empty.style.display = 'block';
+    document.getElementById('pagination').innerHTML = '';
+    return;
+  }
+  empty.style.display = 'none';
+
+  const start = (currentPage-1)*perPage;
+  const end   = Math.min(start+perPage, filtered.length);
+  const page  = filtered.slice(start, end);
+
+  const isYou = r => currentUser && r.name === currentUser.name;
+
+  tbody.innerHTML = page.map((r, i) => {
+    const globalRank = start + i + 1;        // rank in filtered list
+    const realRank   = baseData.indexOf(r)+1; // rank in full unfiltered list
+    const badgeCls = realRank===1?'rk1':realRank===2?'rk2':realRank===3?'rk3':'rko';
+    const pass = isPass(r);
+    const you = isYou(r);
+    return `<tr class="${you?'you-row':''}">
+      <td><span class="rank-badge ${badgeCls}">${realRank}</span></td>
+      <td>
+        <div style="font-weight:700;color:var(--text)">${r.name}${you?' <span style="font-size:.72rem;background:rgba(240,180,41,.2);color:#d97706;padding:2px 7px;border-radius:5px;font-weight:700;">Anda</span>':''}</div>
+        <div style="font-size:.74rem;color:var(--muted)">No: ${r.noRef||'—'}</div>
+      </td>
+      <td style="color:var(--muted)">${r.kota||'—'}</td>
+      <td class="score-cell ${scoreClass(r.twk,PG.twk)}">${r.twk}<span style="font-size:.7rem;opacity:.6">/150</span></td>
+      <td class="score-cell ${scoreClass(r.tiu,PG.tiu)}">${r.tiu}<span style="font-size:.7rem;opacity:.6">/175</span></td>
+      <td class="score-cell ${scoreClass(r.tkp,PG.tkp)}">${r.tkp}<span style="font-size:.7rem;opacity:.6">/225</span></td>
+      <td style="font-weight:800;font-size:1rem;color:${pass?'var(--green)':'var(--red)'}">${r.total}</td>
+      <td><span class="pill ${pass?'pill-pass':'pill-fail'}">${pass?'✅ Lulus':'❌ Belum'}</span></td>
+      ${rankMode==='sesi'?`<td style="color:var(--muted);font-size:.82rem">Sesi ${r.sesi||'—'}</td>`:''}
+    </tr>`;
+  }).join('');
+
+  renderPagination();
+}
+
+// ════════════════════════════════════
+//  PAGINATION
+// ════════════════════════════════════
+function renderPagination(){
+  const total = filtered.length;
+  const pages = Math.ceil(total/perPage);
+  const pg = document.getElementById('pagination');
+  if(pages <= 1){ pg.innerHTML = ''; return; }
+
+  const start = (currentPage-1)*perPage+1;
+  const end   = Math.min(currentPage*perPage, total);
+
+  let btns = '';
+  for(let p=1; p<=pages; p++){
+    if(p===1||p===pages||(p>=currentPage-2&&p<=currentPage+2)){
+      btns += `<button class="pg-btn${p===currentPage?' active':''}" onclick="goPage(${p})">${p}</button>`;
+    } else if(p===currentPage-3||p===currentPage+3){
+      btns += `<span style="padding:4px 2px;color:var(--muted)">…</span>`;
+    }
+  }
+
+  pg.innerHTML = `
+    <span class="pg-info">Menampilkan ${start}–${end} dari ${total} peserta</span>
+    <div class="pg-btns">
+      <button class="pg-btn" onclick="goPage(${currentPage-1})" ${currentPage===1?'disabled':''}>◀</button>
+      ${btns}
+      <button class="pg-btn" onclick="goPage(${currentPage+1})" ${currentPage===pages?'disabled':''}>▶</button>
+    </div>`;
+}
+
+function goPage(p){
+  const pages = Math.ceil(filtered.length/perPage);
+  if(p<1||p>pages) return;
+  currentPage = p;
+  renderTable();
+  document.querySelector('.main').scrollIntoView({behavior:'smooth', block:'start'});
+}
+
+// ════════════════════════════════════
+//  PODIUM + MINI LIST
+// ════════════════════════════════════
+function renderPodium(data){
+  const top3 = data.slice(0,3);
+  const podium = document.getElementById('podium');
+  const mini   = document.getElementById('miniList');
+
+  // Podium order: 2nd, 1st, 3rd
+  const order = [top3[1], top3[0], top3[2]];
+  const cls   = ['pod2','pod1','pod3'];
+  const icon  = ['🥈','🥇','🥉'];
+
+  podium.innerHTML = order.map((r,i) => r ? `
+    <div class="podium-slot ${cls[i]}">
+      <div class="pod-name">${r.name.split(' ')[0]}</div>
+      <div class="pod-score">${r.total}</div>
+      <div class="pod-bar">${icon[i]}</div>
+    </div>` : `
+    <div class="podium-slot ${cls[i]} pod-empty">
+      <div class="pod-name">—</div>
+      <div class="pod-score">—</div>
+      <div class="pod-bar">${icon[i]}</div>
+    </div>`
+  ).join('');
+
+  // Mini list: top 10
+  const top10 = data.slice(0,10);
+  if(!top10.length){ mini.innerHTML = '<div style="text-align:center;color:var(--muted);font-size:.84rem;padding:12px 0;">Belum ada data</div>'; return; }
+
+  mini.innerHTML = top10.map((r,i) => {
+    const you = currentUser && r.name === currentUser.name;
+    const badgeCls = i===0?'rk1':i===1?'rk2':i===2?'rk3':'rko';
+    return `<div class="mini-item${you?' you':''}">
+      <span class="mini-rank"><span class="rank-badge ${badgeCls}" style="width:22px;height:22px;font-size:.72rem">${i+1}</span></span>
+      <span class="mini-name">${r.name}${you?' ✦':''}</span>
+      <span class="mini-score">${r.total}</span>
+    </div>`;
+  }).join('');
+}
+
+// ════════════════════════════════════
+//  MY RANK
+// ════════════════════════════════════
+function renderMyRank(data){
+  const card = document.getElementById('myRankCard');
+  if(!currentUser){ card.style.display='none'; return; }
+
+  const rank = data.findIndex(r => r.name === currentUser.name);
+  if(rank === -1){ card.style.display='none'; return; }
+
+  card.style.display = 'block';
+  document.getElementById('mrRankNum').textContent = '#' + (rank+1);
+  document.getElementById('mrOf').textContent = `dari ${data.length} peserta`;
+  const r = data[rank];
+  document.getElementById('mrScore').textContent = `Total: ${r.total} | TWK: ${r.twk} | TIU: ${r.tiu} | TKP: ${r.tkp}`;
+}
+
+// ════════════════════════════════════
+//  EXPORT CSV
+// ════════════════════════════════════
+function exportCSV(){
+  if(!filtered.length){ alert('Tidak ada data untuk diekspor.'); return; }
+  const header = ['Rank','Nama','Kota','TWK','TIU','TKP','Total','Status'];
+  const rows = filtered.map((r,i) => [
+    baseData.indexOf(r)+1, r.name, r.kota||'—',
+    r.twk, r.tiu, r.tkp, r.total,
+    isPass(r)?'Lulus':'Belum Lulus'
+  ]);
+  const csv = [header,...rows].map(row=>row.join(',')).join('\n');
+  const blob = new Blob([csv],{type:'text/csv;charset=utf-8;'});
+  const url  = URL.createObjectURL(blob);
+  const a    = document.createElement('a');
+  a.href = url;
+  a.download = 'ranking_nasional_cpns2026.csv';
+  a.click();
+  URL.revokeObjectURL(url);
+}
+
+// ════════════════════════════════════
+//  INIT
+// ════════════════════════════════════
+reload();
+</script>
+</body>
+</html>
